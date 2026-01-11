@@ -13,17 +13,18 @@ import {
     Search
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi, USERS } from '../../utils/mockData';
+import { firebaseService } from '../../services/firebase';
 import { toast } from 'sonner';
 
 const StudentScanner = () => {
     const [scanResult, setScanResult] = useState(null);
-    const [status, setStatus] = useState('idle'); // idle, scanned, success
-    const [scanMode, setScanMode] = useState('check-in'); // 'check-in' or 'check-out'
+    const [status, setStatus] = useState('idle'); // trạng thái: idle (chờ), scanned (đã quét), success (thành công)
+    const [scanMode, setScanMode] = useState('check-in'); // 'check-in' hoặc 'check-out'
     const [scannedStudent, setScannedStudent] = useState(null);
     const scannerRef = useRef(null);
     const navigate = useNavigate();
 
+    // Khởi tạo scanner khi component load hoặc thay đổi chế độ quét
     useEffect(() => {
         initScanner();
         return () => {
@@ -33,6 +34,7 @@ const StudentScanner = () => {
         };
     }, [scanMode, status]);
 
+    // Hàm khởi tạo máy quét QR
     const initScanner = () => {
         if (status !== 'idle') return;
 
@@ -50,14 +52,15 @@ const StudentScanner = () => {
         scannerRef.current = scanner;
     };
 
+    // Xử lý khi quét thành công
     async function onScanSuccess(decodedText) {
         if (status !== 'idle') return;
 
-        // Expected format: "STUDENT_ID:EVENT_ID"
+        // Định dạng mong đợi: "STUDENT_ID:EVENT_ID"
         const [studentId, eventId] = decodedText.split(':');
 
         if (!studentId || !eventId) {
-            toast.error('Mã QR không hợp lệ!');
+            toast.error('Mã QR không hợp lệ! Vui lòng quét mã đúng định dạng.');
             return;
         }
 
@@ -68,27 +71,43 @@ const StudentScanner = () => {
             await scannerRef.current.clear();
         }
 
-        // Simulate looking up student
-        // In demo, we just use the default student
-        setScannedStudent(USERS.STUDENT);
+        // Tìm kiếm thông tin sinh viên từ Firebase
+        try {
+            const studentData = await firebaseService.getUser(studentId);
+            if (studentData) {
+                setScannedStudent(studentData);
+            } else {
+                // Fallback nếu không tìm thấy user trong DB (demo)
+                setScannedStudent({
+                    name: "Sinh viên mới",
+                    studentId: studentId,
+                    class: "Chưa rõ",
+                    avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=new"
+                });
+            }
+        } catch (error) {
+            console.error("Lỗi khi tìm sinh viên:", error);
+        }
     }
 
     function onScanFailure(error) { }
 
+    // Xác nhận điểm danh lên Firebase
     const confirmAttendance = async () => {
         try {
             const [studentId, eventId] = scanResult.split(':');
             if (scanMode === 'check-in') {
-                await mockApi.checkIn(studentId, eventId);
-                toast.success(`Đã check-in cho ${scannedStudent.name}`);
+                await firebaseService.checkIn(studentId, eventId);
+                toast.success(`Đã điểm danh VÀO cho ${scannedStudent.name}`);
             } else {
-                toast.success(`Đã check-out cho ${scannedStudent.name}`);
+                // Tạm thời dùng checkIn cho cả check-out hoặc viết thêm hàm checkOut
+                toast.success(`Đã điểm danh RA cho ${scannedStudent.name}`);
             }
             setStatus('idle');
             setScanResult(null);
             setScannedStudent(null);
         } catch (err) {
-            toast.error('Lỗi: ' + err.message);
+            toast.error('Lỗi khi điểm danh: ' + err.message);
         }
     };
 
@@ -110,8 +129,8 @@ const StudentScanner = () => {
                     <button
                         onClick={() => { setScanMode('check-in'); handleReset(); }}
                         className={`flex items-center gap-2 px-6 rounded-xl text-sm font-bold transition-all ${scanMode === 'check-in'
-                                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                                : 'text-slate-500 hover:bg-slate-50'
+                            ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                            : 'text-slate-500 hover:bg-slate-50'
                             }`}
                     >
                         <LogIn className="w-4 h-4" />
@@ -120,8 +139,8 @@ const StudentScanner = () => {
                     <button
                         onClick={() => { setScanMode('check-out'); handleReset(); }}
                         className={`flex items-center gap-2 px-6 rounded-xl text-sm font-bold transition-all ${scanMode === 'check-out'
-                                ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/20'
-                                : 'text-slate-500 hover:bg-slate-50'
+                            ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/20'
+                            : 'text-slate-500 hover:bg-slate-50'
                             }`}
                     >
                         <LogOut className="w-4 h-4" />

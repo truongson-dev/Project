@@ -10,7 +10,7 @@ import {
     Calendar,
     Paperclip
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
+import { firebaseService } from '../../services/firebase';
 import { useAuth } from '../../auth/AuthContext';
 import { toast } from 'sonner';
 
@@ -22,31 +22,44 @@ const LeaveRequest = () => {
         title: '',
         reason: '',
         date: '',
-        type: 'reason_illness' // illness, personal, family
+        type: 'reason_illness' // illness (ốm), personal (cá nhân), family (gia đình)
     });
     const { user } = useAuth();
 
+    // Tải danh sách đơn xin nghỉ khi component mount
     useEffect(() => {
         loadRequests();
     }, []);
 
+    // Hàm lấy danh sách đơn từ Firebase
     const loadRequests = async () => {
-        const data = await mockApi.getLeaveRequests();
-        setRequests(data);
+        setLoading(true);
+        try {
+            const data = await firebaseService.getLeaveRequests();
+            setRequests(data);
+        } catch (error) {
+            console.error("Lỗi khi tải đơn xin nghỉ:", error);
+        }
         setLoading(false);
     };
 
+    // Hàm xử lý gửi đơn mới lên Firebase
     const handleSubmit = async (e) => {
         e.preventDefault();
-        await mockApi.submitLeaveRequest({
-            ...formData,
-            studentName: user.name,
-            studentId: user.studentId
-        });
-        toast.success('Gửi đơn xin phép thành công!');
-        setShowForm(false);
-        loadRequests();
-        setFormData({ title: '', reason: '', date: '', type: 'reason_illness' });
+        try {
+            await firebaseService.submitLeaveRequest({
+                ...formData,
+                studentName: user?.name || "N/A",
+                studentId: user?.studentId || user?.uid || "N/A",
+                status: 'pending'
+            });
+            toast.success('Gửi đơn xin phép thành công!');
+            setShowForm(false);
+            loadRequests(); // Tải lại danh sách
+            setFormData({ title: '', reason: '', date: '', type: 'reason_illness' });
+        } catch (error) {
+            toast.error('Gửi đơn thất bại: ' + error.message);
+        }
     };
 
     return (
@@ -150,7 +163,10 @@ const LeaveRequest = () => {
                                                 <h4 className="font-bold text-slate-900 text-lg group-hover:text-indigo-600 transition-colors">{req.title}</h4>
                                                 <div className="flex items-center gap-4 mt-2 text-slate-500 text-xs font-bold uppercase tracking-tight">
                                                     <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {req.date}</span>
-                                                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Gửi ngày: {req.createdAt.split(',')[0]}</span>
+                                                    <span className="flex items-center gap-1.5">
+                                                        <Clock className="w-3.5 h-3.5" />
+                                                        Gửi ngày: {req.createdAt?.toDate ? req.createdAt.toDate().toLocaleDateString() : req.createdAt}
+                                                    </span>
                                                 </div>
                                                 <p className="mt-3 text-slate-600 text-sm line-clamp-1 italic">"{req.reason}"</p>
                                             </div>

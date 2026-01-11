@@ -23,8 +23,7 @@ import {
     Line
 } from 'recharts';
 import { useAuth } from '../../auth/AuthContext';
-import { EVENTS } from '../../utils/mockData';
-
+import { firebaseService } from '../../services/firebase';
 import { exportToExcel } from '../../utils/exportUtils';
 
 const barData = [
@@ -37,16 +36,33 @@ const barData = [
 
 const AdminDashboard = () => {
     const { user } = useAuth();
+    const [events, setEvents] = useState([]);
+    const [loading, setLoading] = useState(true);
 
+    // Tải dữ liệu cho dashboard admin
+    useEffect(() => {
+        const loadDashboardData = async () => {
+            try {
+                const data = await firebaseService.getEvents();
+                setEvents(data);
+            } catch (error) {
+                console.error("Lỗi khi tải dữ liệu dashboard:", error);
+            }
+            setLoading(false);
+        };
+        loadDashboardData();
+    }, []);
+
+    // Hàm xuất báo cáo từ dữ liệu Firebase
     const handleExport = () => {
-        const data = EVENTS.map(e => ({
+        const data = events.map(e => ({
             'Tên sự kiện': e.title,
             'Địa điểm': e.location,
             'Thời gian': e.startTime,
             'Đơn vị tổ chức': e.organizer,
             'Trạng thái': e.status
         }));
-        exportToExcel(data, 'Bao_cao_su_kien');
+        exportToExcel(data, 'Bao_cao_su_kien_Firebase');
     };
 
     return (
@@ -181,7 +197,7 @@ const AdminDashboard = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {EVENTS.map((event) => (
+                            {events.map((event) => (
                                 <tr key={event.id} className="group hover:bg-slate-50/50 transition-colors">
                                     <td className="py-5 px-2">
                                         <p className="font-bold text-slate-900 text-[15px]">{event.title}</p>

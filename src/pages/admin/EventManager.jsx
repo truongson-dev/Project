@@ -14,7 +14,7 @@ import {
     AlertCircle,
     ExternalLink
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
+import { firebaseService } from '../../services/firebase';
 
 const EventManager = () => {
     const [events, setEvents] = useState([]);
@@ -33,31 +33,50 @@ const EventManager = () => {
         organizer: 'Khoa CNTT'
     });
 
+    // Tải danh sách sự kiện khi component được mount
     useEffect(() => {
         loadEvents();
     }, []);
 
+    // Hàm lấy dữ liệu từ Firebase
     const loadEvents = async () => {
-        const data = await mockApi.getEvents();
-        setEvents(data);
+        setLoading(true);
+        try {
+            const data = await firebaseService.getEvents();
+            setEvents(data);
+        } catch (error) {
+            console.error("Lỗi khi tải sự kiện:", error);
+        }
         setLoading(false);
     };
 
+    // Xử lý tạo mới hoặc cập nhật sự kiện
     const handleCreate = async (e) => {
         e.preventDefault();
-        if (editingEvent) {
-            await mockApi.updateEvent(editingEvent.id, formData);
-        } else {
-            await mockApi.createEvent(formData);
+        try {
+            if (editingEvent) {
+                // Cập nhật sự kiện đã có
+                await firebaseService.updateEvent(editingEvent.id, formData);
+            } else {
+                // Tạo sự kiện mới
+                await firebaseService.createEvent(formData);
+            }
+            closeModal();
+            loadEvents(); // Tải lại danh sách
+        } catch (error) {
+            console.error("Lỗi khi lưu sự kiện:", error);
         }
-        closeModal();
-        loadEvents();
     };
 
+    // Xử lý xóa sự kiện
     const handleDelete = async (id) => {
         if (window.confirm('Bạn có chắc chắn muốn xóa sự kiện này?')) {
-            await mockApi.deleteEvent(id);
-            loadEvents();
+            try {
+                await firebaseService.deleteEvent(id);
+                loadEvents();
+            } catch (error) {
+                console.error("Lỗi khi xóa sự kiện:", error);
+            }
         }
     };
 

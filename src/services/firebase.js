@@ -1,62 +1,154 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore, collection, addDoc, getDocs, updateDoc, deleteDoc, doc, query, where, Timestamp } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
+import {
+    getFirestore,
+    collection,
+    addDoc,
+    getDocs,
+    updateDoc,
+    deleteDoc,
+    doc,
+    query,
+    where,
+    orderBy,
+    Timestamp,
+    getDoc
+} from "firebase/firestore";
+import {
+    getAuth,
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged
+} from "firebase/auth";
 
-// Firebase Configuration (User should fill their own credentials)
+// Cấu hình Firebase (Bạn cần thay thế bằng thông tin từ Firebase Console của mình)
+// Đi tới: Project Settings -> General -> Your apps -> Firebase SDK snippet -> Config
 const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_AUTH_DOMAIN",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_STORAGE_BUCKET",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyBYG-szwmp4Khj-RZNFqa1MMdhzuNoHReM",
+    authDomain: "react-api-bed5c.firebaseapp.com",
+    projectId: "react-api-bed5c",
+    storageBucket: "react-api-bed5c.firebasestorage.app",
+    messagingSenderId: "226970288382",
+    appId: "1:226970288382:web:1ede98c5fe3189b3de65af",
+    measurementId: "G-H1854WCN52"
 };
 
+// Khởi tạo Firebase
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 export const auth = getAuth(app);
 
-// Data Services using Firebase
+// Các dịch vụ xử lý dữ liệu từ Firebase
 export const firebaseService = {
-    // Events
-    getEvents: async () => {
-        const querySnapshot = await getDocs(collection(db, "events"));
-        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    // --- QUẢN LÝ TÀI KHOẢN (AUTH) ---
+
+    // Đăng nhập
+    login: async (email, password) => {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
+
+        // Lấy thêm thông tin user từ Firestore (như role, studentId, ...)
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        if (userDoc.exists()) {
+            return { ...userDoc.data(), id: user.uid };
+        }
+        return user;
     },
 
-    registerEvent: async (studentId, eventId) => {
-        return await addDoc(collection(db, "registrations"), {
-            studentId,
-            eventId,
-            registeredAt: Timestamp.now()
+    // Đăng xuất
+    logout: async () => {
+        return await signOut(auth);
+    },
+
+    // --- QUẢN LÝ SỰ KIỆN (EVENTS) ---
+
+    // Lấy danh sách tất cả sự kiện
+    getEvents: async () => {
+        const querySnapshot = await getDocs(collection(db, "events"));
+        return querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+    },
+
+    // Tạo sự kiện mới
+    createEvent: async (eventData) => {
+        return await addDoc(collection(db, "events"), {
+            ...eventData,
+            createdAt: Timestamp.now(),
+            status: 'upcoming'
         });
     },
 
-    // Attendance (Check-in / Check-out)
+    // Cập nhật sự kiện
+    updateEvent: async (id, updatedData) => {
+        const eventRef = doc(db, "events", id);
+        return await updateDoc(eventRef, updatedData);
+    },
+
+    // Xóa sự kiện
+    deleteEvent: async (id) => {
+        const eventRef = doc(db, "events", id);
+        return await deleteDoc(eventRef);
+    },
+
+    // Lấy thông tin người dùng theo ID
+    getUser: async (userId) => {
+        const userDoc = await getDoc(doc(db, "users", userId));
+        if (userDoc.exists()) {
+            return { id: userDoc.id, ...userDoc.data() };
+        }
+        return null;
+    },
+
+    // --- QUẢN LÝ ĐIỂM DANH (ATTENDANCE) ---
+
+    // Điểm danh (Check-in)
     checkIn: async (studentId, eventId) => {
         return await addDoc(collection(db, "attendance"), {
             studentId,
             eventId,
             checkIn: Timestamp.now(),
-            status: "present",
+            status: "on-time",
             type: "check-in"
         });
     },
 
-    checkOut: async (attendanceId) => {
-        const attRef = doc(db, "attendance", attendanceId);
-        return await updateDoc(attRef, {
-            checkOut: Timestamp.now(),
-            type: "complete"
-        });
+    // Lấy lịch sử điểm danh
+    getAttendance: async () => {
+        const querySnapshot = await getDocs(collection(db, "attendance"));
+        return querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
     },
 
-    // Leave Requests
-    submitLeave: async (request) => {
+    // Lấy lịch sử điểm danh của một sinh viên cụ thể
+    getStudentAttendance: async (studentId) => {
+        const q = query(collection(db, "attendance"), where("studentId", "==", studentId));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
+    },
+
+    // --- QUẢN LÝ ĐƠN XIN NGHỈ (LEAVE REQUESTS) ---
+
+    // Gửi đơn xin nghỉ
+    submitLeaveRequest: async (request) => {
         return await addDoc(collection(db, "leave_requests"), {
             ...request,
             status: "pending",
             createdAt: Timestamp.now()
         });
+    },
+
+    // Lấy danh sách đơn xin nghỉ
+    getLeaveRequests: async () => {
+        const querySnapshot = await getDocs(collection(db, "leave_requests"));
+        return querySnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        }));
     }
 };

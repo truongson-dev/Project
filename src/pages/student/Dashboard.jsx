@@ -28,7 +28,7 @@ import {
     Cell
 } from 'recharts';
 import { useAuth } from '../../auth/AuthContext';
-import { EVENTS } from '../../utils/mockData';
+import { firebaseService } from '../../services/firebase';
 
 const trendData = [
     { name: 'Tuần 1', score: 65 },
@@ -48,6 +48,22 @@ const pieData = [
 const StudentDashboard = () => {
     const { user } = useAuth();
     const [selectedQR, setSelectedQR] = useState(null);
+    const [events, setEvents] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    // Tải danh sách sự kiện từ Firebase khi vào Dashboard
+    useEffect(() => {
+        const loadDashboardData = async () => {
+            try {
+                const data = await firebaseService.getEvents();
+                setEvents(data);
+            } catch (error) {
+                console.error("Lỗi khi tải dữ liệu dashboard:", error);
+            }
+            setLoading(false);
+        };
+        loadDashboardData();
+    }, []);
 
     return (
         <div className="space-y-10 animate-fade-up">
@@ -208,7 +224,7 @@ const StudentDashboard = () => {
                         </button>
                     </div>
                     <div className="space-y-4">
-                        {EVENTS.filter(e => e.status === 'upcoming').slice(0, 3).map((event) => (
+                        {events.filter(e => e.status === 'upcoming').slice(0, 3).map((event) => (
                             <div key={event.id} className="group p-5 rounded-3xl bg-slate-50 border border-slate-100 hover:border-indigo-200 transition-all flex items-center gap-5">
                                 <div className="w-16 h-16 bg-white rounded-2xl shadow-sm flex flex-col items-center justify-center border border-slate-100 group-hover:bg-indigo-600 group-hover:border-indigo-600 transition-all duration-300">
                                     <span className="text-indigo-600 group-hover:text-white font-black leading-none text-xl">20</span>

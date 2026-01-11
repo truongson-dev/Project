@@ -12,7 +12,7 @@ import {
     QrCode,
     Award
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
+import { firebaseService } from '../../services/firebase';
 import { exportToExcel } from '../../utils/exportUtils';
 
 const AttendanceTable = () => {
@@ -21,28 +21,36 @@ const AttendanceTable = () => {
     const [selectedEventId, setSelectedEventId] = useState('all');
     const [loading, setLoading] = useState(true);
 
+    // Tải dữ liệu khi vào trang
     useEffect(() => {
         loadData();
     }, []);
 
+    // Hàm lấy danh sách điểm danh và sự kiện từ Firebase
     const loadData = async () => {
-        const [attData, eventData] = await Promise.all([
-            mockApi.getAttendance(),
-            mockApi.getEvents()
-        ]);
-        setAttendance(attData);
-        setEvents(eventData);
+        setLoading(true);
+        try {
+            const [attData, eventData] = await Promise.all([
+                firebaseService.getAttendance(),
+                firebaseService.getEvents()
+            ]);
+            setAttendance(attData);
+            setEvents(eventData);
+        } catch (error) {
+            console.error("Lỗi khi tải dữ liệu điểm danh:", error);
+        }
         setLoading(false);
     };
 
+    // Hàm xuất file Excel (sử dụng dữ liệu từ Firebase)
     const handleExport = () => {
         const data = attendance.map(a => ({
             'MSSV': a.studentId,
-            'Check-in': a.checkIn,
+            'Thời gian': a.checkIn instanceof Object ? a.checkIn.toDate().toLocaleString() : a.checkIn,
             'Trạng thái': a.status,
-            'Điểm số': a.score
+            'Loại': a.type || 'N/A'
         }));
-        exportToExcel(data, 'Danh_sach_diem_danh');
+        exportToExcel(data, 'Danh_sach_diem_danh_Firebase');
     };
 
     return (
@@ -143,8 +151,12 @@ const AttendanceTable = () => {
                                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Lớp CNTT K66</p>
                                     </td>
                                     <td className="py-5 px-8">
-                                        <p className="text-sm font-extrabold text-slate-900">{row.checkIn.split(',')[1]}</p>
-                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">{row.checkIn.split(',')[0]}</p>
+                                        <p className="text-sm font-extrabold text-slate-900">
+                                            {row.checkIn?.toDate ? row.checkIn.toDate().toLocaleTimeString() : row.checkIn}
+                                        </p>
+                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
+                                            {row.checkIn?.toDate ? row.checkIn.toDate().toLocaleDateString() : row.checkIn}
+                                        </p>
                                     </td>
                                     <td className="py-5 px-8 text-center sm:text-left">
                                         <div className="inline-flex items-center gap-2 p-2 bg-indigo-50 rounded-xl text-indigo-600">

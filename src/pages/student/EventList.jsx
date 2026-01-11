@@ -11,41 +11,53 @@ import {
     CheckCircle2,
     AlertCircle
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
+import { firebaseService } from '../../services/firebase';
 import { useAuth } from '../../auth/AuthContext';
+import { toast } from 'sonner';
 
 const EventList = () => {
     const [events, setEvents] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [filter, setFilter] = useState('all'); // all, mandatory, optional
+    const [filter, setFilter] = useState('all'); // all (tất cả), mandatory (bắt buộc), optional (tự nguyện)
     const [search, setSearch] = useState('');
     const { user } = useAuth();
 
+    // Tải danh sách sự kiện khi component được mount
     useEffect(() => {
         loadEvents();
     }, []);
 
+    // Hàm lấy danh sách sự kiện từ Firebase
     const loadEvents = async () => {
-        const data = await mockApi.getEvents();
-        setEvents(data);
+        setLoading(true);
+        try {
+            const data = await firebaseService.getEvents();
+            setEvents(data);
+        } catch (error) {
+            console.error("Lỗi khi tải sự kiện:", error);
+        }
         setLoading(false);
     };
 
+    // Lọc sự kiện theo điều kiện tìm kiếm và phân loại
     const filteredEvents = events.filter(event => {
         const matchesFilter = filter === 'all' || event.type === filter;
-        const matchesSearch = event.title.toLowerCase().includes(search.toLowerCase());
+        const matchesSearch = event.title?.toLowerCase().includes(search.toLowerCase());
         return matchesFilter && matchesSearch;
     });
 
+    // Chức năng đăng ký tham gia sự kiện
     const handleRegister = async (event) => {
         try {
-            toast.info(`Đang đăng ký: ${event.title}...`);
-            // In real use: await firebaseService.registerEvent(user.id, event.id);
-            setTimeout(() => {
-                toast.success(`Đã đăng ký thành công: ${event.title}`);
-            }, 1000);
+            toast.info(`Đang đăng ký tham gia: ${event.title}...`);
+            const userId = user?.id || user?.uid;
+
+            // Gọi Firebase để đăng ký (Lưu vào collection registrations)
+            await firebaseService.registerEvent(userId, event.id);
+
+            toast.success(`Đã đăng ký thành công: ${event.title}`);
         } catch (err) {
-            toast.error('Lỗi đăng ký: ' + err.message);
+            toast.error('Lỗi khi đăng ký: ' + err.message);
         }
     };
 

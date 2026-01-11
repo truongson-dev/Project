@@ -11,7 +11,7 @@ import {
     MoreVertical,
     Activity
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
+import { firebaseService } from '../../services/firebase';
 import { useAuth } from '../../auth/AuthContext';
 
 const HistoryPage = () => {
@@ -19,13 +19,23 @@ const HistoryPage = () => {
     const [loading, setLoading] = useState(true);
     const { user } = useAuth();
 
+    // Tải lịch sử điểm danh của sinh viên khi trang được load
     useEffect(() => {
-        loadHistory();
-    }, []);
+        if (user?.id || user?.uid) {
+            loadHistory();
+        }
+    }, [user]);
 
+    // Hàm lấy dữ liệu từ Firebase theo ID sinh viên
     const loadHistory = async () => {
-        const data = await mockApi.getStudentAttendance(user.id);
-        setHistory(data);
+        setLoading(true);
+        try {
+            const userId = user.id || user.uid;
+            const data = await firebaseService.getStudentAttendance(userId);
+            setHistory(data);
+        } catch (error) {
+            console.error("Lỗi khi tải lịch sử:", error);
+        }
         setLoading(false);
     };
 
@@ -97,18 +107,18 @@ const HistoryPage = () => {
                                     <td className="py-5 px-8">
                                         <div className="flex items-center gap-2 text-slate-600 font-bold text-xs uppercase tracking-tight">
                                             <Calendar className="w-3.5 h-3.5" />
-                                            {row.checkIn.split(',')[0]}
+                                            {row.checkIn?.toDate ? row.checkIn.toDate().toLocaleDateString() : row.checkIn}
                                         </div>
                                     </td>
                                     <td className="py-5 px-8">
                                         <div className="flex flex-col gap-1">
                                             <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-400">
                                                 <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                                                IN: {row.checkIn.split(',')[1]}
+                                                IN: {row.checkIn?.toDate ? row.checkIn.toDate().toLocaleTimeString() : row.checkIn}
                                             </div>
                                             <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-400">
                                                 <XCircle className="w-3 h-3 text-slate-300" />
-                                                OUT: {row.checkOut?.split(',')[1] || '--:--'}
+                                                OUT: {row.checkOut?.toDate ? row.checkOut.toDate().toLocaleTimeString() : (row.checkOut || '--:--')}
                                             </div>
                                         </div>
                                     </td>
