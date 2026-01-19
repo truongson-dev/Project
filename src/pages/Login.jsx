@@ -1,3 +1,4 @@
+// pages/Login.jsx
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
@@ -15,17 +16,41 @@ const Login = () => {
         e.preventDefault();
         setLoading(true);
         setError('');
+        
+        // Validate input
+        if (!email || !password) {
+            setError('Vui lòng nhập đầy đủ email và mật khẩu');
+            setLoading(false);
+            return;
+        }
+
         try {
+            // Gọi login từ AuthContext (Firebase)
             const user = await login(email, password);
+            
+            // Điều hướng theo role
             if (user.role === 'admin') {
-                navigate('/admin');
+                navigate('/admin', { replace: true });
             } else {
-                navigate('/student');
+                navigate('/student', { replace: true });
             }
         } catch (err) {
-            setError(err.message);
+            // Xử lý lỗi từ Firebase
+            console.error('Login error:', err);
+            setError(err.message || 'Đăng nhập thất bại. Vui lòng thử lại.');
         } finally {
             setLoading(false);
+        }
+    };
+
+    // Demo credentials cho testing
+    const fillDemoCredentials = (role) => {
+        if (role === 'student') {
+            setEmail('student@dnc.edu.vn');
+            setPassword('student123');
+        } else if (role === 'admin') {
+            setEmail('admin@dnc.edu.vn');
+            setPassword('admin123');
         }
     };
 
@@ -78,7 +103,7 @@ const Login = () => {
                     {error && (
                         <div className="bg-rose-50 border border-rose-100 text-rose-600 p-4 rounded-2xl mb-6 text-sm font-bold flex items-center gap-3 animate-in fade-in duration-300">
                             <div className="w-2 h-2 rounded-full bg-rose-600"></div>
-                            {error}
+                            <span>{error}</span>
                         </div>
                     )}
 
@@ -96,6 +121,7 @@ const Login = () => {
                                     placeholder="name@dnc.edu.vn"
                                     className="input-premium pl-14"
                                     required
+                                    disabled={loading}
                                 />
                             </div>
                         </div>
@@ -103,7 +129,14 @@ const Login = () => {
                         <div className="space-y-2">
                             <div className="flex items-center justify-between ml-1">
                                 <label className="text-sm font-bold text-slate-700">Mật khẩu</label>
-                                <a href="#" className="text-sm font-bold text-indigo-600 hover:underline">Quên mật khẩu?</a>
+                                <button 
+                                    type="button"
+                                    onClick={() => navigate('/forgot-password')}
+                                    className="text-sm font-bold text-indigo-600 hover:underline disabled:opacity-50"
+                                    disabled={loading}
+                                >
+                                    Quên mật khẩu?
+                                </button>
                             </div>
                             <div className="relative group">
                                 <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none group-focus-within:text-indigo-600 transition-colors">
@@ -116,6 +149,8 @@ const Login = () => {
                                     placeholder="••••••••"
                                     className="input-premium pl-14"
                                     required
+                                    disabled={loading}
+                                    minLength={6}
                                 />
                             </div>
                         </div>
@@ -123,24 +158,50 @@ const Login = () => {
                         <button
                             disabled={loading}
                             type="submit"
-                            className="btn-primary w-full h-14 group"
+                            className="btn-primary w-full h-14 group disabled:opacity-70 disabled:cursor-not-allowed"
                         >
                             {loading ? (
-                                <Loader2 className="w-6 h-6 animate-spin" />
+                                <div className="flex items-center justify-center gap-3">
+                                    <Loader2 className="w-6 h-6 animate-spin" />
+                                    <span>Đang xử lý...</span>
+                                </div>
                             ) : (
-                                <>
+                                <div className="flex items-center justify-center gap-3">
                                     <span>Đăng nhập hệ thống</span>
                                     <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                                </>
+                                </div>
                             )}
                         </button>
                     </form>
 
-                    <div className="mt-10 pt-10 border-t border-slate-100 italic text-center">
-                        <p className="text-sm text-slate-400">
-                            Demo: <span className="font-bold text-slate-500">student@dnc.edu.vn</span> hoặc <span className="font-bold text-slate-500">admin@dnc.edu.vn</span>
-                            <br />Mật khẩu: bất kỳ
+                    {/* Demo buttons cho testing */}
+                    <div className="mt-8 flex gap-3">
+                        <button
+                            type="button"
+                            onClick={() => fillDemoCredentials('student')}
+                            className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors text-sm"
+                            disabled={loading}
+                        >
+                            Demo Sinh viên
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => fillDemoCredentials('admin')}
+                            className="flex-1 py-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-xl transition-colors text-sm"
+                            disabled={loading}
+                        >
+                            Demo Admin
+                        </button>
+                    </div>
+
+                    <div className="mt-10 pt-10 border-t border-slate-100 text-center">
+                        <p className="text-sm text-slate-400 mb-2">
+                            <span className="font-bold text-slate-500">Để test:</span> Sử dụng email và mật khẩu demo
                         </p>
+                        <div className="text-xs text-slate-500 space-y-1">
+                            <p>Sinh viên: <span className="font-mono">student@dnc.edu.vn</span> / <span className="font-mono">student123</span></p>
+                            <p>Admin: <span className="font-mono">admin@dnc.edu.vn</span> / <span className="font-mono">admin123</span></p>
+                        </div>
                     </div>
                 </div>
             </div>
