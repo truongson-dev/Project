@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     TrendingUp,
     Calendar,
@@ -8,7 +8,6 @@ import {
     ChevronRight,
     Clock,
     Zap,
-    Star,
     Activity,
     QrCode,
     X,
@@ -28,7 +27,7 @@ import {
     Cell
 } from 'recharts';
 import { useAuth } from '../../auth/AuthContext';
-import { EVENTS } from '../../utils/mockData';
+import { mockApi } from '../../utils/mockData';
 
 const trendData = [
     { name: 'Tuần 1', score: 65 },
@@ -48,6 +47,20 @@ const pieData = [
 const StudentDashboard = () => {
     const { user } = useAuth();
     const [selectedQR, setSelectedQR] = useState(null);
+    const [upcomingEvents, setUpcomingEvents] = useState([]);
+
+    useEffect(() => {
+        const fetchUpcomingEvents = async () => {
+            try {
+                const events = await mockApi.getEvents();
+                setUpcomingEvents(events.slice(0, 5));
+            } catch (error) {
+                console.error("Error fetching events:", error);
+            }
+        };
+        fetchUpcomingEvents();
+    }, []);
+
 
     return (
         <div className="space-y-10 animate-fade-up">
@@ -55,7 +68,7 @@ const StudentDashboard = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
                     <h1 className="text-4xl font-black text-slate-900 tracking-tight">
-                        Chào buổi sáng, {user?.name.split(' ').pop()}! 👋
+                        Chào buổi sáng, {user?.name?.split(' ').pop() || 'Sinh viên'}! 👋
                     </h1>
                     <p className="text-slate-500 font-medium mt-2 flex items-center gap-2">
                         <Activity className="w-4 h-4 text-emerald-500" />
@@ -77,10 +90,10 @@ const StudentDashboard = () => {
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                    { label: 'Điểm chuyên cần', value: user?.attendanceScore + '%', icon: TrendingUp, color: 'text-indigo-600', bg: 'bg-indigo-50', trend: '+2.5%' },
-                    { label: 'Sự kiện tham gia', value: user?.totalEvents, icon: Calendar, color: 'text-emerald-600', bg: 'bg-emerald-50', trend: 'Tháng này' },
-                    { label: 'Tỉ lệ tham gia', value: user?.participationRate + '%', icon: CheckCircle2, color: 'text-sky-600', bg: 'bg-sky-50', trend: 'Top 5%' },
-                    { label: 'Xếp hạng lớp', value: '#' + user?.rank, icon: Award, color: 'text-amber-600', bg: 'bg-amber-50', trend: 'Cải thiện' },
+                    { label: 'Điểm chuyên cần', value: (user?.attendanceScore || 0) + '%', icon: TrendingUp, color: 'text-indigo-600', bg: 'bg-indigo-50', trend: '+2.5%' },
+                    { label: 'Sự kiện tham gia', value: user?.totalEvents || 0, icon: Calendar, color: 'text-emerald-600', bg: 'bg-emerald-50', trend: 'Tháng này' },
+                    { label: 'Tỉ lệ tham gia', value: (user?.participationRate || 0) + '%', icon: CheckCircle2, color: 'text-sky-600', bg: 'bg-sky-50', trend: 'Top 5%' },
+                    { label: 'Xếp hạng lớp', value: '#' + (user?.rank || 1), icon: Award, color: 'text-amber-600', bg: 'bg-amber-50', trend: 'Cải thiện' },
                 ].map((stat, i) => (
                     <div key={i} className="card-premium p-6 group">
                         <div className="flex justify-between items-start mb-6">
@@ -208,32 +221,36 @@ const StudentDashboard = () => {
                         </button>
                     </div>
                     <div className="space-y-4">
-                        {EVENTS.filter(e => e.status === 'upcoming').slice(0, 3).map((event) => (
-                            <div key={event.id} className="group p-5 rounded-3xl bg-slate-50 border border-slate-100 hover:border-indigo-200 transition-all flex items-center gap-5">
-                                <div className="w-16 h-16 bg-white rounded-2xl shadow-sm flex flex-col items-center justify-center border border-slate-100 group-hover:bg-indigo-600 group-hover:border-indigo-600 transition-all duration-300">
-                                    <span className="text-indigo-600 group-hover:text-white font-black leading-none text-xl">20</span>
-                                    <span className="text-slate-400 group-hover:text-indigo-100 text-[10px] uppercase font-black tracking-widest mt-1">JAN</span>
-                                </div>
-                                <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <span className={`w-2 h-2 rounded-full ${event.type === 'mandatory' ? 'bg-indigo-500 shadow-[0_0_8px_rgba(79,70,229,0.4)]' : 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]'}`}></span>
-                                        <h4 className="font-black text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1 text-lg">{event.title}</h4>
+                        {upcomingEvents.length > 0 ? (
+                            upcomingEvents.slice(0, 3).map((event) => (
+                                <div key={event.id} className="group p-5 rounded-3xl bg-slate-50 border border-slate-100 hover:border-indigo-200 transition-all flex items-center gap-5">
+                                    <div className="w-16 h-16 bg-white rounded-2xl shadow-sm flex flex-col items-center justify-center border border-slate-100 group-hover:bg-indigo-600 group-hover:border-indigo-600 transition-all duration-300">
+                                        <span className="text-indigo-600 group-hover:text-white font-black leading-none text-xl">20</span>
+                                        <span className="text-slate-400 group-hover:text-indigo-100 text-[10px] uppercase font-black tracking-widest mt-1">JAN</span>
                                     </div>
-                                    <div className="flex items-center gap-4 mt-2 text-slate-500 text-xs font-bold uppercase tracking-tight">
-                                        <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> 08:00 - 10:00</span>
-                                        <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {event.location}</span>
+                                    <div className="flex-1">
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <span className={`w-2 h-2 rounded-full ${event.type === 'mandatory' ? 'bg-indigo-500 shadow-[0_0_8px_rgba(79,70,229,0.4)]' : 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]'}`}></span>
+                                            <h4 className="font-black text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1 text-lg">{event.title}</h4>
+                                        </div>
+                                        <div className="flex items-center gap-4 mt-2 text-slate-500 text-xs font-bold uppercase tracking-tight">
+                                            <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> 08:00 - 10:00</span>
+                                            <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {event.location || 'Hội trường'}</span>
+                                        </div>
+                                    </div>
+                                    <div className="hidden sm:block">
+                                        <button
+                                            onClick={() => setSelectedQR(event)}
+                                            className="p-3 bg-white rounded-2xl border border-slate-200 text-indigo-600 hover:text-white hover:bg-indigo-600 hover:border-indigo-600 transition-all"
+                                        >
+                                            <QrCode className="w-5 h-5" />
+                                        </button>
                                     </div>
                                 </div>
-                                <div className="hidden sm:block">
-                                    <button
-                                        onClick={() => setSelectedQR(event)}
-                                        className="p-3 bg-white rounded-2xl border border-slate-200 text-indigo-600 hover:text-white hover:bg-indigo-600 hover:border-indigo-600 transition-all"
-                                    >
-                                        <QrCode className="w-5 h-5" />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
+                            ))
+                        ) : (
+                            <p className="text-slate-500 italic">Chưa có sự kiện nào sắp tới.</p>
+                        )}
                     </div>
                 </div>
 
@@ -284,7 +301,7 @@ const StudentDashboard = () => {
                                 <div className="p-6 bg-slate-50 rounded-[2.5rem] border border-slate-100 mb-8 relative group">
                                     <div className="absolute inset-0 bg-indigo-600 opacity-0 group-hover:opacity-5 transition-opacity rounded-[2.5rem]"></div>
                                     <img
-                                        src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${user?.studentId}:${selectedQR.id}`}
+                                        src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${user?.studentId || user?.uid}:${selectedQR.id}`}
                                         alt="QR Code"
                                         className="w-48 h-48 mix-blend-multiply"
                                     />
@@ -301,7 +318,7 @@ const StudentDashboard = () => {
                                     </div>
                                     <div className="p-4 bg-slate-50 rounded-2xl text-left border border-slate-100">
                                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Mã số</p>
-                                        <p className="text-sm font-black text-slate-900">{user?.studentId}</p>
+                                        <p className="text-sm font-black text-slate-900">{user?.studentId || user?.uid}</p>
                                     </div>
                                 </div>
 
@@ -316,7 +333,7 @@ const StudentDashboard = () => {
                                 <CreditCard className="w-4 h-4 opacity-70" />
                                 <span className="text-[10px] font-black uppercase tracking-widest">Digital Ticket System</span>
                             </div>
-                            <span className="text-[10px] font-black opacity-70">VALID FOR {selectedQR.type.toUpperCase()}</span>
+                            <span className="text-[10px] font-black opacity-70">VALID FOR {selectedQR.type?.toUpperCase() || 'EVENT'}</span>
                         </div>
                     </div>
                 </div>

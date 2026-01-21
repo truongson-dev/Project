@@ -78,10 +78,13 @@ const DashboardLayout = () => {
                 </nav>
 
                 <div className="mt-auto space-y-2">
-                    <button className="sidebar-link w-full text-left">
+                    <Link
+                        to={user?.role === 'admin' ? '/admin/settings' : '/student/settings'}
+                        className={`sidebar-link w-full text-left ${location.pathname.includes('settings') ? 'sidebar-link-active' : ''}`}
+                    >
                         <Settings className="w-5 h-5" />
                         <span>Cài đặt</span>
-                    </button>
+                    </Link>
                     <button
                         onClick={handleLogout}
                         className="sidebar-link w-full text-left text-rose-500 hover:text-rose-600 hover:bg-rose-50"

@@ -27,8 +27,8 @@ const EventManager = () => {
         location: '',
         startTime: '',
         endTime: '',
-        maxStudents: 100,
-        rewardPoint: 100,
+        maxParticipants: 100,
+        trainingPoints: 5,
         description: '',
         organizer: 'Khoa CNTT'
     });
@@ -73,8 +73,8 @@ const EventManager = () => {
                 location: '',
                 startTime: '',
                 endTime: '',
-                maxStudents: 100,
-                rewardPoint: 100,
+                maxParticipants: 100,
+                trainingPoints: 5,
                 description: '',
                 organizer: 'Khoa CNTT'
             });
@@ -153,7 +153,9 @@ const EventManager = () => {
                                 <tr key={event.id} className="group hover:bg-slate-50/30 transition-colors">
                                     <td className="py-6 px-8 max-w-sm">
                                         <p className="font-extrabold text-slate-900 leading-tight group-hover:text-indigo-600 transition-colors">{event.title}</p>
-                                        <p className="text-xs text-slate-400 mt-1 font-medium">{event.organizer} • {event.rewardPoint} Điểm thưởng</p>
+                                        <p className="text-xs text-slate-400 mt-1 font-medium">
+                                            {event.organizer} • <span className="text-indigo-600 font-bold">{event.trainingPoints || 0}đ RL</span> • {event.maxParticipants || event.maxStudents || 0} người tham gia
+                                        </p>
                                     </td>
                                     <td className="py-6 px-8">
                                         <div className="space-y-1.5">
@@ -273,6 +275,28 @@ const EventManager = () => {
                                         value={formData.endTime}
                                         onChange={e => setFormData({ ...formData, endTime: e.target.value })}
                                     />
+                                </div>
+                                <div className="space-y-2 md:col-span-2">
+                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Giới hạn người tham gia</label>
+                                    <input
+                                        type="number"
+                                        className="input-premium py-3"
+                                        placeholder="Tổng số lượng người tham gia..."
+                                        required
+                                        value={formData.maxParticipants}
+                                        onChange={e => setFormData({ ...formData, maxParticipants: parseInt(e.target.value) || 0 })}
+                                    />
+                                </div>
+                                <div className="space-y-2 md:col-span-2">
+                                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">Điểm rèn luyện</label>
+                                    <select
+                                        className="input-premium py-3 font-bold text-sm bg-slate-50"
+                                        value={formData.trainingPoints}
+                                        onChange={e => setFormData({ ...formData, trainingPoints: parseInt(e.target.value) })}
+                                    >
+                                        <option value={5}>5 Điểm</option>
+                                        <option value={10}>10 Điểm</option>
+                                    </select>
                                 </div>
                             </div>
                             <div className="flex gap-4 pt-4">

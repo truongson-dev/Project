@@ -1,62 +1,24 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore, collection, addDoc, getDocs, updateDoc, deleteDoc, doc, query, where, Timestamp } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
+import { getStorage } from "firebase/storage";
+import { getDatabase } from "firebase/database";
 
-// Firebase Configuration (User should fill their own credentials)
 const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_AUTH_DOMAIN",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_STORAGE_BUCKET",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyCUeNB_Y7MnlZ6Uq1MXUK2GYHdqlCIWjqA",
+    authDomain: "eventpro-c13df.firebaseapp.com",
+    projectId: "eventpro-c13df",
+    storageBucket: "eventpro-c13df.firebasestorage.app",
+    messagingSenderId: "55939650024",
+    appId: "1:55939650024:web:7356e9086f2212098b545d",
+    measurementId: "G-PTKTLMQ3VQ",
+    databaseURL: "https://eventpro-c13df-default-rtdb.firebaseio.com"
 };
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
 export const auth = getAuth(app);
+export const db = getFirestore(app);
+export const rtdb = getDatabase(app);
+export const storage = getStorage(app);
+export default app;
 
-// Data Services using Firebase
-export const firebaseService = {
-    // Events
-    getEvents: async () => {
-        const querySnapshot = await getDocs(collection(db, "events"));
-        return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    },
-
-    registerEvent: async (studentId, eventId) => {
-        return await addDoc(collection(db, "registrations"), {
-            studentId,
-            eventId,
-            registeredAt: Timestamp.now()
-        });
-    },
-
-    // Attendance (Check-in / Check-out)
-    checkIn: async (studentId, eventId) => {
-        return await addDoc(collection(db, "attendance"), {
-            studentId,
-            eventId,
-            checkIn: Timestamp.now(),
-            status: "present",
-            type: "check-in"
-        });
-    },
-
-    checkOut: async (attendanceId) => {
-        const attRef = doc(db, "attendance", attendanceId);
-        return await updateDoc(attRef, {
-            checkOut: Timestamp.now(),
-            type: "complete"
-        });
-    },
-
-    // Leave Requests
-    submitLeave: async (request) => {
-        return await addDoc(collection(db, "leave_requests"), {
-            ...request,
-            status: "pending",
-            createdAt: Timestamp.now()
-        });
-    }
-};

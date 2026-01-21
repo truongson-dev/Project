@@ -10,7 +10,8 @@ import {
     Calendar,
     Paperclip
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
+import { db } from '../../services/firebase';
+import { collection, addDoc, query, where, getDocs, orderBy, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '../../auth/AuthContext';
 import { toast } from 'sonner';
 
@@ -25,28 +26,55 @@ const LeaveRequest = () => {
         type: 'reason_illness' // illness, personal, family
     });
     const { user } = useAuth();
+    const requestsCollection = collection(db, 'leave_requests');
 
     useEffect(() => {
-        loadRequests();
-    }, []);
+        if (user) {
+            loadRequests();
+        }
+    }, [user]);
 
     const loadRequests = async () => {
-        const data = await mockApi.getLeaveRequests();
-        setRequests(data);
-        setLoading(false);
+        try {
+            const q = query(
+                requestsCollection,
+                where("studentId", "==", user.studentId || user.uid), // Fallback to uid if studentId missing
+                orderBy("createdAt", "desc")
+            );
+            const querySnapshot = await getDocs(q);
+            const data = querySnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data(),
+                createdAt: doc.data().createdAt?.toDate().toLocaleString() || 'Just now' // Handle serverTimestamp
+            }));
+            setRequests(data);
+        } catch (error) {
+            console.error("Error loading requests:", error);
+            // toast.error("Không thể tải danh sách đơn.");
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        await mockApi.submitLeaveRequest({
-            ...formData,
-            studentName: user.name,
-            studentId: user.studentId
-        });
-        toast.success('Gửi đơn xin phép thành công!');
-        setShowForm(false);
-        loadRequests();
-        setFormData({ title: '', reason: '', date: '', type: 'reason_illness' });
+        try {
+            await addDoc(requestsCollection, {
+                ...formData,
+                studentName: user.name,
+                studentId: user.studentId || user.uid,
+                userId: user.uid, // Good practice to store auth uid
+                status: 'pending',
+                createdAt: serverTimestamp()
+            });
+            toast.success('Gửi đơn xin phép thành công!');
+            setShowForm(false);
+            loadRequests();
+            setFormData({ title: '', reason: '', date: '', type: 'reason_illness' });
+        } catch (error) {
+            console.error("Error submitting request:", error);
+            toast.error("Có lỗi xảy ra khi gửi đơn.");
+        }
     };
 
     return (
@@ -158,7 +186,7 @@ const LeaveRequest = () => {
                                         <div className="flex items-center gap-4">
                                             <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${req.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
                                                 }`}>
-                                                {req.status === 'pending' ? <Clock3 className="w-3.5 h-3.5" /> : <CheckCircle className="w-3.5 h-3.5" />}
+                                                {req.status === 'pending' ? <Clock className="w-3.5 h-3.5" /> : <CheckCircle className="w-3.5 h-3.5" />}
                                                 {req.status === 'pending' ? 'Đang chờ' : 'Đã duyệt'}
                                             </div>
                                             <button className="p-3 bg-slate-50 rounded-xl text-slate-400 hover:text-indigo-600 transition-colors">

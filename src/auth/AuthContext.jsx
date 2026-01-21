@@ -1,5 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { mockApi } from '../utils/mockData';
+import { auth, rtdb } from '../services/firebase';
+import {
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged
+} from 'firebase/auth';
+import { ref, get } from 'firebase/database';
 
 const AuthContext = createContext(null);
 
@@ -8,29 +14,89 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const savedUser = localStorage.getItem('user');
-        if (savedUser) {
-            setUser(JSON.parse(savedUser));
-        }
-        setLoading(false);
+        const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+            if (currentUser) {
+                try {
+                    let userData = null;
+                    const rootRef = ref(rtdb, currentUser.uid);
+                    const rootSnap = await get(rootRef);
+
+                    if (rootSnap.exists()) {
+                        userData = rootSnap.val();
+                    } else {
+                        const usersRef = ref(rtdb, `users/${currentUser.uid}`);
+                        const usersSnap = await get(usersRef);
+                        if (usersSnap.exists()) {
+                            userData = usersSnap.val();
+                        }
+                    }
+
+                    if (userData) {
+                        setUser({
+                            uid: currentUser.uid,
+                            email: currentUser.email,
+                            ...userData
+                        });
+                    } else {
+                        setUser(currentUser);
+                    }
+                } catch (error) {
+                    console.error("Error fetching user data:", error);
+                    setUser(currentUser);
+                }
+            } else {
+                setUser(null);
+            }
+            setLoading(false);
+        });
+
+        return () => unsubscribe();
     }, []);
+
 
     const login = async (email, password) => {
         try {
-            const response = await mockApi.login(email, password);
-            setUser(response.user);
-            localStorage.setItem('user', JSON.stringify(response.user));
-            localStorage.setItem('token', response.token);
-            return response.user;
+            const result = await signInWithEmailAndPassword(auth, email, password);
+            const currentUser = result.user;
+
+            // Fetch RTDB document immediately
+            let userData = null;
+            const rootRef = ref(rtdb, currentUser.uid);
+            const rootSnap = await get(rootRef);
+
+            if (rootSnap.exists()) {
+                userData = rootSnap.val();
+            } else {
+                const usersRef = ref(rtdb, `users/${currentUser.uid}`);
+                const usersSnap = await get(usersRef);
+                if (usersSnap.exists()) {
+                    userData = usersSnap.val();
+                }
+            }
+
+            if (userData) {
+                const mergedUser = {
+                    uid: currentUser.uid,
+                    email: currentUser.email,
+                    ...userData
+                };
+                setUser(mergedUser);
+                return mergedUser;
+            }
+            return currentUser;
         } catch (error) {
             throw error;
         }
     };
 
-    const logout = () => {
-        setUser(null);
-        localStorage.removeItem('user');
-        localStorage.removeItem('token');
+
+
+    const logout = async () => {
+        try {
+            await signOut(auth);
+        } catch (error) {
+            console.error("Logout error:", error);
+        }
     };
 
     return (

@@ -26,13 +26,18 @@ const AttendanceTable = () => {
     }, []);
 
     const loadData = async () => {
-        const [attData, eventData] = await Promise.all([
-            mockApi.getAttendance(),
-            mockApi.getEvents()
-        ]);
-        setAttendance(attData);
-        setEvents(eventData);
-        setLoading(false);
+        try {
+            const [attData, eventData] = await Promise.all([
+                mockApi.getAttendance(),
+                mockApi.getEvents()
+            ]);
+            setAttendance(attData);
+            setEvents(eventData);
+        } catch (error) {
+            console.error("Error loading data:", error);
+        } finally {
+            setLoading(false);
+        }
     };
 
     const handleExport = () => {
@@ -44,6 +49,8 @@ const AttendanceTable = () => {
         }));
         exportToExcel(data, 'Danh_sach_diem_danh');
     };
+
+    if (loading) return <div className="p-8 text-center">Đang tải dữ liệu...</div>;
 
     return (
         <div className="space-y-8 animate-fade-up">

@@ -12,7 +12,10 @@ import {
     AlertCircle
 } from 'lucide-react';
 import { mockApi } from '../../utils/mockData';
+import { db } from '../../services/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '../../auth/AuthContext';
+import { toast } from 'sonner';
 
 const EventList = () => {
     const [events, setEvents] = useState([]);
@@ -26,24 +29,36 @@ const EventList = () => {
     }, []);
 
     const loadEvents = async () => {
-        const data = await mockApi.getEvents();
-        setEvents(data);
+        try {
+            const eventList = await mockApi.getEvents();
+            setEvents(eventList);
+        } catch (error) {
+            console.error("Error loading events:", error);
+            toast.error("Không thể tải danh sách sự kiện");
+        }
         setLoading(false);
     };
 
+
     const filteredEvents = events.filter(event => {
         const matchesFilter = filter === 'all' || event.type === filter;
-        const matchesSearch = event.title.toLowerCase().includes(search.toLowerCase());
+        const matchesSearch = event.title?.toLowerCase().includes(search.toLowerCase());
         return matchesFilter && matchesSearch;
     });
 
     const handleRegister = async (event) => {
         try {
+            if (!user) return;
             toast.info(`Đang đăng ký: ${event.title}...`);
-            // In real use: await firebaseService.registerEvent(user.id, event.id);
-            setTimeout(() => {
-                toast.success(`Đã đăng ký thành công: ${event.title}`);
-            }, 1000);
+            await addDoc(collection(db, 'registrations'), {
+                eventId: event.id,
+                studentId: user.studentId || user.uid,
+                studentName: user.name,
+                eventTitle: event.title,
+                registeredAt: serverTimestamp(),
+                status: 'registered'
+            });
+            toast.success(`Đã đăng ký thành công: ${event.title}`);
         } catch (err) {
             toast.error('Lỗi đăng ký: ' + err.message);
         }

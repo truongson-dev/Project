@@ -11,22 +11,63 @@ import {
     MoreVertical,
     Activity
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
+import { db } from '../../services/firebase';
+import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
 import { useAuth } from '../../auth/AuthContext';
 
 const HistoryPage = () => {
     const [history, setHistory] = useState([]);
     const [loading, setLoading] = useState(true);
     const { user } = useAuth();
+    const attendanceCollection = collection(db, 'attendance');
 
     useEffect(() => {
-        loadHistory();
-    }, []);
+        if (user) {
+            loadHistory();
+        }
+    }, [user]);
 
     const loadHistory = async () => {
-        const data = await mockApi.getStudentAttendance(user.id);
-        setHistory(data);
-        setLoading(false);
+        try {
+            const q = query(
+                attendanceCollection,
+                where("studentId", "==", user.studentId || user.uid),
+                orderBy("checkIn", "desc")
+            );
+            const querySnapshot = await getDocs(q);
+            const data = querySnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            setHistory(data);
+        } catch (error) {
+            console.error("Error loading history:", error);
+            // toast.error("Không thể tải lịch sử.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const formatDate = (timestamp) => {
+        if (!timestamp) return { date: '--/--', time: '--:--' };
+
+        let dateObj;
+        // Handle Firestore Timestamp (has seconds and nanoseconds)
+        if (timestamp.seconds) {
+            dateObj = new Date(timestamp.seconds * 1000);
+        } else if (typeof timestamp === 'string') {
+            dateObj = new Date(timestamp);
+        } else {
+            dateObj = timestamp; // Assuming it's already a JS Date
+        }
+
+        // Check if date is valid
+        if (isNaN(dateObj.getTime())) return { date: '--/--', time: '--:--' };
+
+        return {
+            date: dateObj.toLocaleDateString('vi-VN'),
+            time: dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+        };
     };
 
     return (
@@ -46,9 +87,9 @@ const HistoryPage = () => {
             {/* Stats Summary */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
-                    { label: 'Tổng lần tham gia', value: '24', icon: History, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-                    { label: 'Số giờ tích lũy', value: '156h', icon: Clock, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-                    { label: 'Hiệu suất chuyên cần', value: '92%', icon: Activity, color: 'text-sky-600', bg: 'bg-sky-50' },
+                    { label: 'Tổng lần tham gia', value: history.length, icon: History, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+                    { label: 'Số giờ tích lũy', value: '0h', icon: Clock, color: 'text-emerald-600', bg: 'bg-emerald-50' }, // Todo: Calculate real hours
+                    { label: 'Hiệu suất chuyên cần', value: '100%', icon: Activity, color: 'text-sky-600', bg: 'bg-sky-50' },
                 ].map((stat, i) => (
                     <div key={i} className="card-premium p-6 flex items-center gap-6">
                         <div className={`p-4 rounded-2xl ${stat.bg}`}>
@@ -88,47 +129,52 @@ const HistoryPage = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {history.length > 0 ? history.map((row) => (
-                                <tr key={row.id} className="group hover:bg-slate-50/30 transition-colors">
-                                    <td className="py-5 px-8">
-                                        <p className="font-bold text-slate-900">{row.eventId === 3 ? 'Seminar Blockchain & Fintech' : 'Sự kiện hệ thống'}</p>
-                                        <p className="text-xs text-slate-400 mt-0.5">Hội trường C3</p>
-                                    </td>
-                                    <td className="py-5 px-8">
-                                        <div className="flex items-center gap-2 text-slate-600 font-bold text-xs uppercase tracking-tight">
-                                            <Calendar className="w-3.5 h-3.5" />
-                                            {row.checkIn.split(',')[0]}
-                                        </div>
-                                    </td>
-                                    <td className="py-5 px-8">
-                                        <div className="flex flex-col gap-1">
-                                            <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-400">
-                                                <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                                                IN: {row.checkIn.split(',')[1]}
+                            {history.length > 0 ? history.map((row) => {
+                                const checkIn = formatDate(row.checkIn);
+                                const checkOut = formatDate(row.checkOut);
+
+                                return (
+                                    <tr key={row.id} className="group hover:bg-slate-50/30 transition-colors">
+                                        <td className="py-5 px-8">
+                                            <p className="font-bold text-slate-900">{row.eventTitle || 'Sự kiện hệ thống'}</p>
+                                            <p className="text-xs text-slate-400 mt-0.5">{row.location || 'Hội trường C3'}</p>
+                                        </td>
+                                        <td className="py-5 px-8">
+                                            <div className="flex items-center gap-2 text-slate-600 font-bold text-xs uppercase tracking-tight">
+                                                <Calendar className="w-3.5 h-3.5" />
+                                                {checkIn.date}
                                             </div>
-                                            <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-400">
-                                                <XCircle className="w-3 h-3 text-slate-300" />
-                                                OUT: {row.checkOut?.split(',')[1] || '--:--'}
+                                        </td>
+                                        <td className="py-5 px-8">
+                                            <div className="flex flex-col gap-1">
+                                                <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-400">
+                                                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                                                    IN: {checkIn.time}
+                                                </div>
+                                                <div className="flex items-center gap-1.5 text-[11px] font-black text-slate-400">
+                                                    <XCircle className="w-3 h-3 text-slate-300" />
+                                                    OUT: {checkOut.time}
+                                                </div>
                                             </div>
-                                        </div>
-                                    </td>
-                                    <td className="py-5 px-8">
-                                        <span className="text-sm font-black text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-xl">{row.score}%</span>
-                                    </td>
-                                    <td className="py-5 px-8">
-                                        <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${row.status === 'on-time' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
-                                            }`}>
-                                            <div className={`w-1.5 h-1.5 rounded-full ${row.status === 'on-time' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
-                                            {row.status}
-                                        </div>
-                                    </td>
-                                    <td className="py-5 px-8 text-right">
-                                        <button className="p-2 text-slate-300 hover:text-slate-600 transition-colors">
-                                            <MoreVertical className="w-5 h-5" />
-                                        </button>
-                                    </td>
-                                </tr>
-                            )) : (
+                                        </td>
+                                        <td className="py-5 px-8">
+                                            <span className="text-sm font-black text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-xl">{row.score || 0}%</span>
+                                        </td>
+                                        <td className="py-5 px-8">
+                                            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${row.status === 'late' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                                                }`}>
+                                                <div className={`w-1.5 h-1.5 rounded-full ${row.status === 'late' ? 'bg-amber-500' : 'bg-emerald-500'}`}></div>
+                                                {row.status === 'late' ? 'ĐI MUỘN' : 'ĐÚNG GIỜ'}
+                                            </div>
+                                        </td>
+                                        <td className="py-5 px-8 text-right">
+                                            <button className="p-2 text-slate-300 hover:text-slate-600 transition-colors">
+                                                <MoreVertical className="w-5 h-5" />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                )
+                            }) : (
                                 <tr>
                                     <td colSpan="6" className="py-20 text-center">
                                         <p className="text-slate-400 font-bold">Chưa có dữ liệu lịch sử.</p>
