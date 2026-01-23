@@ -13,7 +13,7 @@ import {
     Search
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi, USERS } from '../../utils/mockData';
+import { api } from '../../utils/api';
 import { toast } from 'sonner';
 
 const StudentScanner = () => {
@@ -68,9 +68,15 @@ const StudentScanner = () => {
             await scannerRef.current.clear();
         }
 
-        // Simulate looking up student
-        // In demo, we just use the default student
-        setScannedStudent(USERS.STUDENT);
+        const student = await api.findUserByStudentId(studentId);
+        if (student) {
+            setScannedStudent(student);
+        } else {
+            toast.error('Không tìm thấy thông tin sinh viên!');
+            setScanResult(null);
+            setStatus('idle');
+            initScanner(); // Restart scanner if not found (optional UX choice)
+        }
     }
 
     function onScanFailure(error) { }
@@ -79,7 +85,7 @@ const StudentScanner = () => {
         try {
             const [studentId, eventId] = scanResult.split(':');
             if (scanMode === 'check-in') {
-                await mockApi.checkIn(studentId, eventId);
+                await api.checkIn(studentId, eventId);
                 toast.success(`Đã check-in cho ${scannedStudent.name}`);
             } else {
                 toast.success(`Đã check-out cho ${scannedStudent.name}`);
@@ -110,8 +116,8 @@ const StudentScanner = () => {
                     <button
                         onClick={() => { setScanMode('check-in'); handleReset(); }}
                         className={`flex items-center gap-2 px-6 rounded-xl text-sm font-bold transition-all ${scanMode === 'check-in'
-                                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
-                                : 'text-slate-500 hover:bg-slate-50'
+                            ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                            : 'text-slate-500 hover:bg-slate-50'
                             }`}
                     >
                         <LogIn className="w-4 h-4" />
@@ -120,8 +126,8 @@ const StudentScanner = () => {
                     <button
                         onClick={() => { setScanMode('check-out'); handleReset(); }}
                         className={`flex items-center gap-2 px-6 rounded-xl text-sm font-bold transition-all ${scanMode === 'check-out'
-                                ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/20'
-                                : 'text-slate-500 hover:bg-slate-50'
+                            ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/20'
+                            : 'text-slate-500 hover:bg-slate-50'
                             }`}
                     >
                         <LogOut className="w-4 h-4" />

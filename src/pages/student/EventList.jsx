@@ -11,9 +11,7 @@ import {
     CheckCircle2,
     AlertCircle
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
-import { db } from '../../services/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { api } from '../../utils/api';
 import { useAuth } from '../../auth/AuthContext';
 import { toast } from 'sonner';
 
@@ -30,7 +28,7 @@ const EventList = () => {
 
     const loadEvents = async () => {
         try {
-            const eventList = await mockApi.getEvents();
+            const eventList = await api.getEvents();
             setEvents(eventList);
         } catch (error) {
             console.error("Error loading events:", error);
@@ -50,13 +48,11 @@ const EventList = () => {
         try {
             if (!user) return;
             toast.info(`Đang đăng ký: ${event.title}...`);
-            await addDoc(collection(db, 'registrations'), {
+            await api.registerEvent({
                 eventId: event.id,
                 studentId: user.studentId || user.uid,
                 studentName: user.name,
-                eventTitle: event.title,
-                registeredAt: serverTimestamp(),
-                status: 'registered'
+                eventTitle: event.title
             });
             toast.success(`Đã đăng ký thành công: ${event.title}`);
         } catch (err) {

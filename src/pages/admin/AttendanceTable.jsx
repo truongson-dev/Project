@@ -12,7 +12,7 @@ import {
     QrCode,
     Award
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
+import { api } from '../../utils/api';
 import { exportToExcel } from '../../utils/exportUtils';
 
 const AttendanceTable = () => {
@@ -20,6 +20,7 @@ const AttendanceTable = () => {
     const [events, setEvents] = useState([]);
     const [selectedEventId, setSelectedEventId] = useState('all');
     const [loading, setLoading] = useState(true);
+    const [users, setUsers] = useState({});
 
     useEffect(() => {
         loadData();
@@ -27,10 +28,19 @@ const AttendanceTable = () => {
 
     const loadData = async () => {
         try {
-            const [attData, eventData] = await Promise.all([
-                mockApi.getAttendance(),
-                mockApi.getEvents()
+            const [attData, eventData, usersData] = await Promise.all([
+                api.getAttendance(),
+                api.getEvents(),
+                api.getAllUsers()
             ]);
+
+            // Create user map for easy lookup
+            const userMap = {};
+            usersData.forEach(u => userMap[u.studentId || u.uid] = u);
+            // Also map by uid just in case
+            usersData.forEach(u => userMap[u.uid] = u);
+
+            setUsers(userMap);
             setAttendance(attData);
             setEvents(eventData);
         } catch (error) {
@@ -135,19 +145,25 @@ const AttendanceTable = () => {
                                     <td className="py-5 px-8">
                                         <div className="flex items-center gap-4">
                                             <img
-                                                src={`https://api.dicebear.com/7.x/avataaars/svg?seed=Student${i}`}
+                                                src={users[row.studentId]?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${row.studentId}`}
                                                 alt="Avatar"
                                                 className="w-10 h-10 rounded-xl bg-slate-100"
                                             />
                                             <div>
-                                                <p className="font-extrabold text-slate-900 leading-none">{row.studentId === 'S001' ? 'Nguyễn Minh Tuấn' : 'Sinh viên ' + i}</p>
-                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">{row.studentId}</p>
+                                                <p className="font-extrabold text-slate-900 leading-none">
+                                                    {users[row.studentId]?.name || 'Sinh viên'}
+                                                </p>
+                                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
+                                                    {row.studentId}
+                                                </p>
                                             </div>
                                         </div>
                                     </td>
                                     <td className="py-5 px-8">
-                                        <p className="text-sm font-bold text-slate-600">Công nghệ Thông tin</p>
-                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">Lớp CNTT K66</p>
+                                        <p className="text-sm font-bold text-slate-600">{users[row.studentId]?.department || 'Công nghệ Thông tin'}</p>
+                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
+                                            {users[row.studentId]?.class || 'Chưa cập nhật'}
+                                        </p>
                                     </td>
                                     <td className="py-5 px-8">
                                         <p className="text-sm font-extrabold text-slate-900">{row.checkIn.split(',')[1]}</p>

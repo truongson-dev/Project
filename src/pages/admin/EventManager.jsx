@@ -14,7 +14,7 @@ import {
     AlertCircle,
     ExternalLink
 } from 'lucide-react';
-import { mockApi } from '../../utils/mockData';
+import { api } from '../../utils/api';
 
 const EventManager = () => {
     const [events, setEvents] = useState([]);
@@ -38,7 +38,7 @@ const EventManager = () => {
     }, []);
 
     const loadEvents = async () => {
-        const data = await mockApi.getEvents();
+        const data = await api.getEvents();
         setEvents(data);
         setLoading(false);
     };
@@ -46,9 +46,9 @@ const EventManager = () => {
     const handleCreate = async (e) => {
         e.preventDefault();
         if (editingEvent) {
-            await mockApi.updateEvent(editingEvent.id, formData);
+            await api.updateEvent(editingEvent.id, formData);
         } else {
-            await mockApi.createEvent(formData);
+            await api.createEvent(formData);
         }
         closeModal();
         loadEvents();
@@ -56,7 +56,7 @@ const EventManager = () => {
 
     const handleDelete = async (id) => {
         if (window.confirm('Bạn có chắc chắn muốn xóa sự kiện này?')) {
-            await mockApi.deleteEvent(id);
+            await api.deleteEvent(id);
             loadEvents();
         }
     };

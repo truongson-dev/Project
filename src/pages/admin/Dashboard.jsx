@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Users,
     Calendar,
@@ -23,23 +23,72 @@ import {
     Line
 } from 'recharts';
 import { useAuth } from '../../auth/AuthContext';
-import { EVENTS } from '../../utils/mockData';
-
+import { api } from '../../utils/api';
 import { exportToExcel } from '../../utils/exportUtils';
-
-const barData = [
-    { name: 'CNTT', value: 92 },
-    { name: 'Kinh tế', value: 78 },
-    { name: 'Du lịch', value: 85 },
-    { name: 'Điện tử', value: 64 },
-    { name: 'Kế toán', value: 81 },
-];
 
 const AdminDashboard = () => {
     const { user } = useAuth();
+    const [events, setEvents] = useState([]);
+    const [stats, setStats] = useState({
+        totalStudents: 0,
+        monthlyEvents: 0,
+        attendanceRate: 0,
+        todayCheckin: 0
+    });
+    const [barData, setBarData] = useState([]);
+    const [recentActivities, setRecentActivities] = useState([]);
+    const [users, setUsers] = useState({});
+
+    useEffect(() => {
+        loadDashboardData();
+    }, []);
+
+    const loadDashboardData = async () => {
+        const [eventsData, usersData, attendanceData] = await Promise.all([
+            api.getEvents(),
+            api.getAllUsers(),
+            api.getAttendance()
+        ]);
+
+        setEvents(eventsData);
+
+        // Map users
+        const userMap = {};
+        usersData.forEach(u => userMap[u.studentId || u.uid] = u);
+        usersData.forEach(u => userMap[u.uid] = u);
+        setUsers(userMap);
+
+        // Calculate stats
+        const students = usersData.filter(u => u.role === 'student');
+        const currentMonth = new Date().getMonth();
+        const thisMonthEvents = eventsData.filter(e => new Date(e.startTime).getMonth() === currentMonth);
+
+        // Recent activities (last 5 check-ins)
+        // Note: Realtime timestamps might need parsing if format is '20/01/2026, 08:00'
+        const activities = attendanceData
+            .map(a => ({
+                ...a,
+                studentInfo: userMap[a.studentId] || { name: 'Unknown', avatar: '' },
+                eventInfo: eventsData.find(e => e.id === a.eventId) || { title: 'Unknown Event' }
+            }))
+            .slice(-5)
+            .reverse();
+
+        setRecentActivities(activities);
+
+        setStats({
+            totalStudents: students.length,
+            monthlyEvents: thisMonthEvents.length,
+            attendanceRate: 85, // Placeholder logic or complex calc needed
+            todayCheckin: attendanceData.length
+        });
+
+        // Generate department stats based on classId if possible, else empty
+        setBarData([]);
+    };
 
     const handleExport = () => {
-        const data = EVENTS.map(e => ({
+        const data = events.map(e => ({
             'Tên sự kiện': e.title,
             'Địa điểm': e.location,
             'Thời gian': e.startTime,
@@ -75,10 +124,10 @@ const AdminDashboard = () => {
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                    { label: 'Tổng sinh viên', value: '2,450', sub: '+124 mới', icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-                    { label: 'Sự kiện tháng này', value: '42', sub: '12 đang diễn ra', icon: Calendar, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-                    { label: 'Tỉ lệ chuyên cần', value: '88.4%', sub: 'Cao hơn 4.2%', icon: TrendingUp, color: 'text-sky-600', bg: 'bg-sky-50' },
-                    { label: 'Điểm danh hôm nay', value: '1,240', sub: '85% hoàn thành', icon: UserCheck, color: 'text-amber-600', bg: 'bg-amber-50' },
+                    { label: 'Tổng sinh viên', value: stats.totalStudents, sub: '+0 mới', icon: Users, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+                    { label: 'Sự kiện tháng này', value: stats.monthlyEvents, sub: 'Đang diễn ra', icon: Calendar, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+                    { label: 'Tỉ lệ chuyên cần', value: `${stats.attendanceRate}%`, sub: 'Trung bình', icon: TrendingUp, color: 'text-sky-600', bg: 'bg-sky-50' },
+                    { label: 'Điểm danh hôm nay', value: stats.todayCheckin, sub: 'Lượt', icon: UserCheck, color: 'text-amber-600', bg: 'bg-amber-50' },
                 ].map((stat, i) => (
                     <div key={i} className="card-premium p-6">
                         <div className="flex justify-between items-start mb-6">
@@ -137,23 +186,25 @@ const AdminDashboard = () => {
                 <div className="card-premium p-8">
                     <h3 className="text-xl font-black text-slate-900 tracking-tight mb-8">Điểm danh Real-time</h3>
                     <div className="space-y-6">
-                        {[1, 2, 3, 4, 5].map((i) => (
+                        {recentActivities.length > 0 ? recentActivities.map((act, i) => (
                             <div key={i} className="flex items-center gap-4 group cursor-pointer">
                                 <div className="relative">
                                     <img
-                                        src={`https://api.dicebear.com/7.x/avataaars/svg?seed=Student${i}`}
+                                        src={act.studentInfo.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${act.studentId}`}
                                         alt="Avatar"
                                         className="w-12 h-12 rounded-2xl bg-slate-100 ring-2 ring-white shadow-sm"
                                     />
                                     <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white shadow-sm"></div>
                                 </div>
                                 <div className="flex-1">
-                                    <h4 className="font-bold text-slate-900 text-sm leading-none mb-1">Sinh viên {i}</h4>
-                                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-tight">vừa check-in vào Hội trường A1</p>
+                                    <h4 className="font-bold text-slate-900 text-sm leading-none mb-1">{act.studentInfo.name || act.studentId}</h4>
+                                    <p className="text-[11px] text-slate-400 font-bold uppercase tracking-tight">vừa check-in vào {act.eventInfo.title}</p>
                                 </div>
-                                <span className="text-[10px] text-slate-400 font-black">2m</span>
+                                <span className="text-[10px] text-slate-400 font-black">{act.checkIn.split(',')[1]}</span>
                             </div>
-                        ))}
+                        )) : (
+                            <p className="text-slate-500 text-center py-4">Chưa có hoạt động điểm danh nào.</p>
+                        )}
                     </div>
                     <button className="w-full mt-10 btn-secondary py-3 text-sm">
                         Xem tất cả hoạt động
@@ -182,7 +233,7 @@ const AdminDashboard = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {EVENTS.map((event) => (
+                            {events.map((event) => (
                                 <tr key={event.id} className="group hover:bg-slate-50/50 transition-colors">
                                     <td className="py-5 px-2">
                                         <p className="font-bold text-slate-900 text-[15px]">{event.title}</p>

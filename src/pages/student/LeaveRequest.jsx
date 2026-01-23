@@ -10,8 +10,7 @@ import {
     Calendar,
     Paperclip
 } from 'lucide-react';
-import { db } from '../../services/firebase';
-import { collection, addDoc, query, where, getDocs, orderBy, serverTimestamp } from 'firebase/firestore';
+import { api } from '../../utils/api';
 import { useAuth } from '../../auth/AuthContext';
 import { toast } from 'sonner';
 
@@ -26,7 +25,6 @@ const LeaveRequest = () => {
         type: 'reason_illness' // illness, personal, family
     });
     const { user } = useAuth();
-    const requestsCollection = collection(db, 'leave_requests');
 
     useEffect(() => {
         if (user) {
@@ -36,21 +34,17 @@ const LeaveRequest = () => {
 
     const loadRequests = async () => {
         try {
-            const q = query(
-                requestsCollection,
-                where("studentId", "==", user.studentId || user.uid), // Fallback to uid if studentId missing
-                orderBy("createdAt", "desc")
+            const allRequests = await api.getLeaveRequests();
+            // Client-side filtering since RTDB querying is basic
+            const myRequests = allRequests.filter(
+                req => req.studentId === (user.studentId || user.uid)
             );
-            const querySnapshot = await getDocs(q);
-            const data = querySnapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data(),
-                createdAt: doc.data().createdAt?.toDate().toLocaleString() || 'Just now' // Handle serverTimestamp
-            }));
-            setRequests(data);
+            // Sort client-side
+            myRequests.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+            setRequests(myRequests);
         } catch (error) {
             console.error("Error loading requests:", error);
-            // toast.error("Không thể tải danh sách đơn.");
         } finally {
             setLoading(false);
         }
@@ -59,13 +53,11 @@ const LeaveRequest = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            await addDoc(requestsCollection, {
+            await api.submitLeaveRequest({
                 ...formData,
                 studentName: user.name,
                 studentId: user.studentId || user.uid,
-                userId: user.uid, // Good practice to store auth uid
-                status: 'pending',
-                createdAt: serverTimestamp()
+                userId: user.uid
             });
             toast.success('Gửi đơn xin phép thành công!');
             setShowForm(false);
@@ -151,7 +143,7 @@ const LeaveRequest = () => {
                             </button>
                             <button type="submit" className="btn-primary w-full py-4 rounded-2xl">
                                 <Send className="w-5 h-5" />
-                                <span>Gửi yêu cầu vắng</span>
+                                <span className="text-sm font-bold">Gửi yêu cầu vắng</span>
                             </button>
                         </form>
                     </div>
@@ -178,7 +170,7 @@ const LeaveRequest = () => {
                                                 <h4 className="font-bold text-slate-900 text-lg group-hover:text-indigo-600 transition-colors">{req.title}</h4>
                                                 <div className="flex items-center gap-4 mt-2 text-slate-500 text-xs font-bold uppercase tracking-tight">
                                                     <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {req.date}</span>
-                                                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Gửi ngày: {req.createdAt.split(',')[0]}</span>
+                                                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Gửi ngày: {req.createdAt.split('T')[0]}</span>
                                                 </div>
                                                 <p className="mt-3 text-slate-600 text-sm line-clamp-1 italic">"{req.reason}"</p>
                                             </div>

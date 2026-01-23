@@ -27,39 +27,60 @@ import {
     Cell
 } from 'recharts';
 import { useAuth } from '../../auth/AuthContext';
-import { mockApi } from '../../utils/mockData';
+import { api } from '../../utils/api';
 
-const trendData = [
-    { name: 'Tuần 1', score: 65 },
-    { name: 'Tuần 2', score: 78 },
-    { name: 'Tuần 3', score: 82 },
-    { name: 'Tuần 4', score: 75 },
-    { name: 'Tuần 5', score: 90 },
-    { name: 'Tuần 6', score: 85 },
-];
 
-const pieData = [
-    { name: 'Đúng giờ', value: 85, color: '#4f46e5' },
-    { name: 'Đi trễ', value: 10, color: '#f59e0b' },
-    { name: 'Vắng', value: 5, color: '#ef4444' },
-];
 
 const StudentDashboard = () => {
     const { user } = useAuth();
     const [selectedQR, setSelectedQR] = useState(null);
     const [upcomingEvents, setUpcomingEvents] = useState([]);
+    const [trendData, setTrendData] = useState([]);
+    const [pieData, setPieData] = useState([]);
 
     useEffect(() => {
-        const fetchUpcomingEvents = async () => {
+        const fetchData = async () => {
             try {
-                const events = await mockApi.getEvents();
-                setUpcomingEvents(events.slice(0, 5));
+                const [events, attendance] = await Promise.all([
+                    api.getEvents(),
+                    api.getAttendance()
+                ]);
+
+                // Filter upcoming events
+                setUpcomingEvents(events.filter(e => e.status !== 'completed').slice(0, 5));
+
+                // Process attendance for this student
+                if (user) {
+                    const myAttendance = attendance.filter(a =>
+                        a.studentId === (user.studentId || user.uid)
+                    );
+
+                    // Mock calculation for trends (e.g. grouped by week or just last 5 events)
+                    // Since we don't have weeks, we'll map last 5 attendances
+                    const trends = myAttendance.slice(-6).map((a, i) => ({
+                        name: `Lần ${i + 1}`,
+                        score: a.score || 0
+                    }));
+                    setTrendData(trends.length > 0 ? trends : [{ name: 'Chưa có dữ liệu', score: 0 }]);
+
+                    // Process pie data
+                    const onTime = myAttendance.filter(a => a.status === 'on-time').length;
+                    const late = myAttendance.filter(a => a.status === 'late').length;
+                    const totalEvents = events.filter(e => e.status === 'completed').length;
+                    const absent = Math.max(0, totalEvents - myAttendance.length);
+
+                    setPieData([
+                        { name: 'Đúng giờ', value: onTime, color: '#4f46e5' },
+                        { name: 'Đi trễ', value: late, color: '#f59e0b' },
+                        { name: 'Vắng', value: absent, color: '#ef4444' },
+                    ]);
+                }
             } catch (error) {
-                console.error("Error fetching events:", error);
+                console.error("Error fetching data:", error);
             }
         };
-        fetchUpcomingEvents();
-    }, []);
+        fetchData();
+    }, [user]);
 
 
     return (
