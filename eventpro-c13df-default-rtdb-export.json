@@ -1,0 +1,360 @@
+{
+  "attendance": {
+    "-Ojdx28jGEbPDlHVaOH6": {
+      "SV004": {
+        "checkIn": "2026-01-24T05:12:03.595Z",
+        "score": 10,
+        "status": "on-time",
+        "studentId": "SV004"
+      },
+      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
+        "checkIn": "2026-01-24T05:12:03.595Z",
+        "score": 10,
+        "status": "on-time",
+        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+      }
+    },
+    "event02": {
+      "SV004": {
+        "checkIn": "2026-01-24T05:12:03.595Z",
+        "score": 10,
+        "status": "on-time",
+        "studentId": "SV004"
+      },
+      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
+        "checkIn": "2026-01-24T05:12:03.595Z",
+        "score": 10,
+        "status": "on-time",
+        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+      }
+    },
+    "event04": {
+      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
+        "checkIn": "2026-01-24T05:12:03.595Z",
+        "score": 10,
+        "status": "on-time",
+        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+      }
+    },
+    "evt_seed_01": {
+      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
+        "checkIn": "2025-12-01, 07:55",
+        "score": 10,
+        "status": "on-time",
+        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+      }
+    },
+    "evt_seed_02": {
+      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
+        "checkIn": "2025-12-15, 14:15",
+        "score": 8,
+        "status": "late",
+        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+      }
+    },
+    "evt_seed_03": {
+      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
+        "checkIn": "2026-01-05, 08:50",
+        "score": 30,
+        "status": "on-time",
+        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+      }
+    },
+    "evt_seed_05": {
+      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
+        "checkIn": "2026-01-20, 07:58",
+        "score": 50,
+        "status": "on-time",
+        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+      }
+    },
+    "evt_seed_06": {
+      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
+        "checkIn": "2026-01-24T05:12:03.595Z",
+        "score": 10,
+        "status": "on-time",
+        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+      }
+    }
+  },
+  "events": {
+    "-Ojdx28jGEbPDlHVaOH6": {
+      "createdAt": "2026-01-23T08:24:13.711Z",
+      "description": "",
+      "endTime": "2026-01-23T17:00",
+      "id": "-Ojdx28jGEbPDlHVaOH6",
+      "location": "Hội trường",
+      "maxParticipants": 100,
+      "name": "Giao lưu văn hóa DNC - KOREATECH",
+      "organizer": "Khoa CNTT",
+      "startTime": "2026-01-23T07:30",
+      "title": "Giao lưu văn hóa DNC - KOREATECH",
+      "trainingPoints": 5,
+      "type": "mandatory"
+    },
+    "event01": {
+      "createdBy": "uid_admin_01",
+      "description": "Hướng dẫn React từ zero đến làm được project.",
+      "endTime": "2025-03-20 11:00",
+      "id": "event01",
+      "location": "Hội trường A1",
+      "maxParticipants": 100,
+      "name": "Workshop React Cơ Bản 1",
+      "startTime": "2025-03-20 08:00",
+      "status": "open",
+      "title": "Workshop React Cơ Bản 1",
+      "type": "workshop"
+    },
+    "event02": {
+      "createdBy": "uid_admin_01",
+      "description": "Giới thiệu AI và ứng dụng thực tế trong CNTT.",
+      "endTime": "2025-03-22 16:00",
+      "location": "Phòng B204",
+      "maxParticipants": 80,
+      "name": "Seminar AI & Machine Learning",
+      "startTime": "2025-03-22 13:30",
+      "status": "open",
+      "type": "seminar"
+    },
+    "event03": {
+      "createdBy": "uid_admin_02",
+      "description": "Thi lập trình trong 24h với nhiều phần thưởng hấp dẫn.",
+      "endTime": "2025-04-02 07:30",
+      "location": "Tòa C - Lab 3",
+      "maxParticipants": 50,
+      "name": "Cuộc thi Hackathon 2025",
+      "startTime": "2025-04-01 07:30",
+      "status": "open",
+      "type": "competition"
+    },
+    "event04": {
+      "createdBy": "uid_admin_01",
+      "description": "Chia sẻ kinh nghiệm viết CV và phỏng vấn IT.",
+      "endTime": "2025-03-25 21:00",
+      "location": "Online (Google Meet)",
+      "maxParticipants": 200,
+      "name": "Talkshow: Kỹ năng CV & Phỏng vấn",
+      "startTime": "2025-03-25 19:00",
+      "status": "open",
+      "type": "talkshow"
+    },
+    "event05": {
+      "createdBy": "uid_admin_03",
+      "description": "Gặp gỡ hơn 20 doanh nghiệp công nghệ.",
+      "endTime": "2025-04-05 17:00",
+      "location": "Sân trường",
+      "maxParticipants": 500,
+      "name": "Ngày hội việc làm IT Job Fair",
+      "startTime": "2025-04-05 08:00",
+      "status": "open",
+      "type": "jobfair"
+    },
+    "evt_seed_01": {
+      "id": "evt_seed_01",
+      "location": "Hội trường A",
+      "maxParticipants": 100,
+      "organizer": "Khoa CNTT",
+      "startTime": "2025-12-01 08:00",
+      "status": "completed",
+      "title": "Workshop React Basics",
+      "type": "mandatory"
+    },
+    "evt_seed_02": {
+      "id": "evt_seed_02",
+      "location": "Phòng B201",
+      "maxParticipants": 50,
+      "organizer": "CLB AI",
+      "startTime": "2025-12-15 14:00",
+      "status": "completed",
+      "title": "Seminar AI Technology",
+      "type": "optional"
+    },
+    "evt_seed_03": {
+      "id": "evt_seed_03",
+      "location": "Hội trường C",
+      "maxParticipants": 200,
+      "organizer": "Phòng CTSV",
+      "startTime": "2026-01-05 09:00",
+      "status": "completed",
+      "title": "Career Talk 2025",
+      "type": "mandatory"
+    },
+    "evt_seed_04": {
+      "id": "evt_seed_04",
+      "location": "Online",
+      "maxParticipants": 100,
+      "organizer": "Khoa CNTT",
+      "startTime": "2026-01-10 08:00",
+      "status": "completed",
+      "title": "Hackathon Kickoff",
+      "type": "optional"
+    },
+    "evt_seed_05": {
+      "id": "evt_seed_05",
+      "location": "Hội trường A",
+      "maxParticipants": 500,
+      "organizer": "Phòng Đào tạo",
+      "startTime": "2026-01-20 08:00",
+      "status": "completed",
+      "title": "Examination Rules",
+      "type": "mandatory"
+    },
+    "evt_seed_06": {
+      "id": "evt_seed_06",
+      "location": "Lab 3",
+      "maxParticipants": 40,
+      "organizer": "Khoa CNTT",
+      "startTime": "2026-02-01 08:00",
+      "status": "upcoming",
+      "title": "Upcoming Java Workshop",
+      "type": "mandatory"
+    }
+  },
+  "leaveRequests": {
+    "-Oje4RqXS4OD36gpHvmL": {
+      "createdAt": "2026-01-23T09:00:56.112Z",
+      "date": "2026-01-23",
+      "reason": "abc",
+      "resolvedAt": "2026-01-23T09:39:34.843Z",
+      "status": "approved",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4",
+      "title": "Xin phép vắng Giao lưu văn hóa ",
+      "type": "reason_illness",
+      "userId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+    },
+    "-OjiAEouoK17o-1XFV4q": {
+      "createdAt": "2026-01-24T04:05:50.743Z",
+      "date": "2026-01-25",
+      "reason": "ádfsdfsadf",
+      "resolvedAt": "2026-01-24T04:06:08.630Z",
+      "status": "approved",
+      "studentId": "SV004",
+      "studentName": "SV 4",
+      "title": "Nghỉ học",
+      "type": "reason_illness",
+      "userId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+    }
+  },
+  "registrations": {
+    "-OjdxC2e8hu6Zt_koWql": {
+      "eventId": "-Ojdx28jGEbPDlHVaOH6",
+      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
+      "registeredAt": "2026-01-23T08:24:54.282Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjdxC97oFhqwjZzVlLZ": {
+      "eventId": "-Ojdx28jGEbPDlHVaOH6",
+      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
+      "registeredAt": "2026-01-23T08:24:54.696Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjdxEda9qppypeMtDkw": {
+      "eventId": "-Ojdx28jGEbPDlHVaOH6",
+      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
+      "registeredAt": "2026-01-23T08:25:04.899Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjdxLsl8hU3kJeuIz6r": {
+      "eventId": "-Ojdx28jGEbPDlHVaOH6",
+      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
+      "registeredAt": "2026-01-23T08:26:38.680Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjdxLz-BOI5RH7urnKh": {
+      "eventId": "-Ojdx28jGEbPDlHVaOH6",
+      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
+      "registeredAt": "2026-01-23T08:26:39.079Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjdyBCTmpT8G2McgNNH": {
+      "eventId": "event02",
+      "eventTitle": "Seminar AI & Machine Learning",
+      "registeredAt": "2026-01-23T08:30:17.089Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-Oje0f0B8IX20neETilz": {
+      "eventId": "event04",
+      "eventTitle": "Talkshow: Kỹ năng CV & Phỏng vấn",
+      "registeredAt": "2026-01-23T08:44:25.563Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjfWQCKtHaZrQcO-mr5": {
+      "eventId": "-Ojdx28jGEbPDlHVaOH6",
+      "eventTitle": "Giao lưu văn hóa DNC - KOREATECH",
+      "registeredAt": "2026-01-23T15:43:50.873Z",
+      "status": "registered",
+      "studentId": "SV004",
+      "studentName": "SV 4"
+    },
+    "-OjiAOLqHH_d5ZpJb_-U": {
+      "eventId": "-Ojdx28jGEbPDlHVaOH6",
+      "eventTitle": "Giao lưu văn hóa DNC - KOREATECH",
+      "registeredAt": "2026-01-24T04:06:29.776Z",
+      "status": "registered",
+      "studentId": "SV004",
+      "studentName": "SV 4"
+    },
+    "-OjiAP1RRvaY4QJPi3ke": {
+      "eventId": "event02",
+      "eventTitle": "Seminar AI & Machine Learning",
+      "registeredAt": "2026-01-24T04:06:32.566Z",
+      "status": "registered",
+      "studentId": "SV004",
+      "studentName": "SV 4"
+    },
+    "reg_aNGbE78TcmPzYDUANrMqfXLp82K2_06": {
+      "eventId": "evt_seed_06",
+      "eventTitle": "Upcoming Java Workshop",
+      "registeredAt": "2026-01-23T09:10:31.351Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    }
+  },
+  "users": {
+    "ZsywakRP37afAXBGwSLJh1QPPrA2": {
+      "classId": "class01",
+      "email": "sv1@test.com",
+      "name": "SV 1",
+      "role": "admin"
+    },
+    "aNGbE78TcmPzYDUANrMqfXLp82K2": {
+      "attendanceScore": 88,
+      "avatar": "https://api.dicebear.com/7.x/avataaars/svg?seed=SV4",
+      "class": "CNTT K66",
+      "department": "Công nghệ Thông tin",
+      "email": "sv4@test.com",
+      "name": "SV 4",
+      "role": "student",
+      "studentId": "SV004",
+      "uid": "aNGbE78TcmPzYDUANrMqfXLp82K2"
+    },
+    "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2": {
+      "classId": "class01",
+      "email": "sv2@test.com",
+      "name": "SV 2",
+      "role": "student"
+    },
+    "uQSNgGA3R4ObIVY9NXn7FBMisoW2": {
+      "classId": "class01",
+      "email": "sv5@test.com",
+      "name": "SV 5",
+      "role": "student"
+    }
+  }
+}
