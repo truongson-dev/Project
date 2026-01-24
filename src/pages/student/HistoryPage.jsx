@@ -12,7 +12,9 @@ import {
     Activity
 } from 'lucide-react';
 import { db } from '../../services/firebase';
+import { rtdb } from '../../services/firebase';
 import { collection, query, where, getDocs, orderBy } from 'firebase/firestore';
+import { ref, get, child } from 'firebase/database';
 import { useAuth } from '../../auth/AuthContext';
 
 const HistoryPage = () => {
@@ -28,25 +30,43 @@ const HistoryPage = () => {
     }, [user]);
 
     const loadHistory = async () => {
-        try {
-            const q = query(
-                attendanceCollection,
-                where("studentId", "==", user.studentId || user.uid),
-                orderBy("checkIn", "desc")
-            );
-            const querySnapshot = await getDocs(q);
-            const data = querySnapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            }));
-            setHistory(data);
-        } catch (error) {
-            console.error("Error loading history:", error);
-            // toast.error("Không thể tải lịch sử.");
-        } finally {
-            setLoading(false);
+    try {
+        const attendanceSnap = await get(ref(rtdb, "attendance"));
+        const eventsSnap = await get(ref(rtdb, "events"));
+
+        const attendance = attendanceSnap.val();
+        const events = eventsSnap.val();
+
+        const uid = user.uid;
+
+        const result = [];
+
+        for (const eventId in attendance) {
+        const record = attendance[eventId][uid];
+        if (!record) continue;
+
+        const event = events[eventId];
+
+        result.push({
+            id: eventId,
+            eventName: event?.title || "Không rõ",
+            location: event?.location || "",
+            checkIn: record.checkIn,
+            score: record.score,
+            status: record.status
+        });
         }
+
+        setHistory(result);
+    } catch (err) {
+        console.error(err);
+    } finally {
+        setLoading(false);
+    }
     };
+
+
+
 
     const formatDate = (timestamp) => {
         if (!timestamp) return { date: '--/--', time: '--:--' };
@@ -135,8 +155,9 @@ const HistoryPage = () => {
 
                                 return (
                                     <tr key={row.id} className="group hover:bg-slate-50/30 transition-colors">
+                                        {console.log(row)}
                                         <td className="py-5 px-8">
-                                            <p className="font-bold text-slate-900">{row.eventTitle || 'Sự kiện hệ thống'}</p>
+                                            <p className="font-bold text-slate-900">{row.eventName || 'Sự kiện hệ thống'}</p>
                                             <p className="text-xs text-slate-400 mt-0.5">{row.location || 'Hội trường C3'}</p>
                                         </td>
                                         <td className="py-5 px-8">
