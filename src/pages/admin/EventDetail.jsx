@@ -10,22 +10,27 @@ import {
     CheckCircle2,
     XCircle,
     AlertCircle,
+    TrendingUp,
     Users,
+    Award,
     Search,
+    Filter,
     ChevronLeft,
     ChevronRight,
-    Edit2,
-    Save,
-    X,
+    Plus,
+    Download,
+    Calculator,
+    RefreshCw,
     UserCheck,
     UserX,
     UserMinus,
-    Download,
-    Plus,
-    Trash2
+    Save,
+    Edit2
 } from 'lucide-react';
 import { api } from '../../utils/api';
 import { toast } from 'sonner';
+import { ref, get, update } from "firebase/database";
+import { rtdb } from "../../services/firebase";
 
 const AdminEventDetail = () => {
     const { eventId } = useParams();
@@ -36,50 +41,200 @@ const AdminEventDetail = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all');
     const [currentPage, setCurrentPage] = useState(1);
+
+    // Admin specific states
+    const [usersMap, setUsersMap] = useState({});
     const [editingStudent, setEditingStudent] = useState(null);
     const [editForm, setEditForm] = useState({});
     const [showAddModal, setShowAddModal] = useState(false);
-    const [newStudent, setNewStudent] = useState({ id: '', name: '', email: '' });
+    const [newStudentId, setNewStudentId] = useState('');
     const [quickId, setQuickId] = useState('');
-    const itemsPerPage = 8;
+
+    const itemsPerPage = 8; // Admin sees more rows
 
     useEffect(() => {
-        loadEventDetails();
+        loadData();
     }, [eventId]);
 
-    const loadEventDetails = async () => {
+    const loadData = async () => {
+        setLoading(true);
         try {
+            // 1. Fetch Event
             const events = await api.getEvents();
             const foundEvent = events.find(e => e.id === eventId);
-            if (foundEvent) {
-                setEvent(foundEvent);
-                generateMockAttendance();
-            } else {
-                toast.error('Không tìm thấy sự kiện');
-                navigate('/admin/events');
+            if (!foundEvent) {
+                toast.error("Không tìm thấy sự kiện");
+                navigate("/admin/events");
+                return;
             }
-        } catch (error) {
-            toast.error('Lỗi tải dữ liệu');
+            setEvent(foundEvent);
+
+            // 2. Fetch Users for Admin View (Real Names)
+            const allUsers = await api.getAllUsers();
+            const uMap = {};
+            allUsers.forEach(u => {
+                uMap[u.uid] = u;
+            });
+            setUsersMap(uMap);
+
+            // 3. Fetch Registrations & Attendance
+            const regSnap = await get(ref(rtdb, 'registrations'));
+            const registrations = regSnap.exists() ? regSnap.val() : {};
+            const eventRegs = Object.values(registrations).filter(r => r.eventId === eventId);
+
+            const attSnap = await get(ref(rtdb, `attendance/${eventId}`));
+            const attendanceData = attSnap.exists() ? attSnap.val() : {};
+
+            // 4. Merge Data
+            const mergedList = [];
+            const processedUids = new Set();
+
+            // From Registrations
+            eventRegs.forEach(reg => {
+                const uid = reg.userId;
+                processedUids.add(uid);
+                const userInfo = uMap[uid] || { name: 'Unknown', studentId: 'N/A', email: '' };
+                const attRecord = attendanceData[uid];
+
+                mergedList.push({
+                    uid: uid,
+                    id: userInfo.studentId || 'N/A',
+                    name: userInfo.name || 'Unknown',
+                    email: userInfo.email || '',
+                    checkIn: attRecord?.checkIn || '',
+                    checkOut: attRecord?.checkOut || '',
+                    status: attRecord?.status || 'Registered',
+                    score: attRecord?.score || 0
+                });
+            });
+
+            // From Walk-ins (Attendance but no Registration)
+            Object.keys(attendanceData).forEach(uid => {
+                if (!processedUids.has(uid)) {
+                    const userInfo = uMap[uid] || { name: 'Unknown', studentId: 'N/A', email: '' };
+                    const attRecord = attendanceData[uid];
+                    mergedList.push({
+                        uid: uid,
+                        id: userInfo.studentId || 'N/A',
+                        name: userInfo.name || 'Unknown',
+                        email: userInfo.email || '',
+                        checkIn: attRecord?.checkIn || '',
+                        checkOut: attRecord?.checkOut || '',
+                        status: attRecord?.status || 'Present',
+                        score: attRecord?.score || 0
+                    });
+                }
+            });
+
+            setAttendanceList(mergedList);
+
+        } catch (err) {
+            console.error(err);
+            toast.error("Lỗi tải dữ liệu");
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     };
 
-    const generateMockAttendance = () => {
-        const mock = [
-            { id: 'STU-1001', name: 'Nguyễn Văn A', email: 'a@student.edu.vn', checkIn: '08:55', checkOut: '10:58', status: 'Present', score: 10 },
-            { id: 'STU-1002', name: 'Trần Thị B', email: 'b@student.edu.vn', checkIn: '09:15', checkOut: '10:45', status: 'Late', score: 8 },
-            { id: 'STU-1003', name: 'Lê Văn C', email: 'c@student.edu.vn', checkIn: '', checkOut: '', status: 'Absent', score: 0 },
-            { id: 'STU-1004', name: 'Phạm Thị D', email: 'd@student.edu.vn', checkIn: '09:05', checkOut: '10:30', status: 'Present', score: 9 },
-            { id: 'STU-1005', name: 'Hoàng Văn E', email: 'e@student.edu.vn', checkIn: '08:50', checkOut: '10:55', status: 'Present', score: 10 }
-        ];
-        setAttendanceList(mock);
+    // --- Admin Actions ---
+
+    const handleQuickStatus = async (uid, newStatus) => {
+        try {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            let updateData = { status: newStatus };
+            const points = event.trainingPoints || 5;
+
+            if (newStatus === 'Present') {
+                updateData.score = points;
+                updateData.checkIn = timeStr;
+            } else if (newStatus === 'Late') {
+                updateData.score = Math.floor(points * 0.8);
+                updateData.checkIn = timeStr;
+            } else if (newStatus === 'Absent') {
+                updateData.score = 0;
+                updateData.checkIn = '';
+                updateData.checkOut = '';
+            }
+
+            setAttendanceList(prev => prev.map(s => s.uid === uid ? { ...s, ...updateData } : s));
+            await update(ref(rtdb, `attendance/${eventId}/${uid}`), updateData);
+
+            if (newStatus === 'Present') toast.success('Đã điểm danh: Có mặt');
+        } catch (error) {
+            toast.error('Lỗi cập nhật');
+        }
     };
+
+    const handleAutoCalculate = async () => {
+        if (!window.confirm('Tự động tính điểm cho tất cả sinh viên?')) return;
+        try {
+            const updates = {};
+            const points = event.trainingPoints || 5;
+
+            attendanceList.forEach(student => {
+                let status = student.status;
+                let score = student.score;
+
+                if (student.checkIn && (status === 'Registered' || !status)) status = 'Present';
+
+                if (status === 'Present') score = points;
+                else if (status === 'Late') score = Math.floor(points * 0.8);
+                else { status = 'Absent'; score = 0; }
+
+                updates[`attendance/${eventId}/${student.uid}/status`] = status;
+                updates[`attendance/${eventId}/${student.uid}/score`] = score;
+            });
+
+            await update(ref(rtdb), updates);
+            toast.success('Đã cập nhật điểm số');
+            loadData();
+        } catch (error) {
+            toast.error('Lỗi tính điểm');
+        }
+    };
+
+    const handleAddStudent = async () => {
+        if (!newStudentId) return toast.error('Vui lòng nhập MSSV');
+        const inputId = newStudentId.toUpperCase().trim();
+        const allUsers = Object.values(usersMap);
+        const foundUser = allUsers.find(u => u.studentId === inputId);
+
+        if (!foundUser) return toast.error('MSSV không tồn tại trong hệ thống');
+        if (attendanceList.some(s => s.uid === foundUser.uid)) return toast.error('Sinh viên đã có trong danh sách');
+
+        await update(ref(rtdb, `attendance/${eventId}/${foundUser.uid}`), {
+            status: 'Registered', score: 0, checkIn: '', checkOut: ''
+        });
+
+        setShowAddModal(false);
+        setNewStudentId('');
+        toast.success(`Đã thêm: ${foundUser.name}`);
+        loadData();
+    };
+
+    const handleQuickCheckInInput = async (e) => {
+        if (e.key === 'Enter' && quickId) {
+            const inputId = quickId.toUpperCase().trim();
+            const student = attendanceList.find(s => s.id === inputId);
+            if (student) {
+                await handleQuickStatus(student.uid, 'Present');
+                setQuickId('');
+            } else {
+                toast.warning('Không tìm thấy sinh viên trong danh sách');
+            }
+        }
+    };
+
+    // --- View Logic ---
 
     const getAttendanceSummary = () => {
         const total = attendanceList.length;
         const present = attendanceList.filter(s => s.status === 'Present').length;
         const late = attendanceList.filter(s => s.status === 'Late').length;
-        const absent = attendanceList.filter(s => s.status === 'Absent').length;
+        const absent = attendanceList.filter(s => s.status === 'Absent' || s.status === 'Registered').length; // Registered counts as absent until checked in
+
         return {
             total, present, late, absent,
             presentPercent: total > 0 ? Math.round((present / total) * 100) : 0,
@@ -88,185 +243,253 @@ const AdminEventDetail = () => {
         };
     };
 
-    const handleQuickStatus = (studentId, newStatus) => {
-        const now = new Date();
-        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        setAttendanceList(prev => prev.map(s => {
-            if (s.id === studentId) {
-                let u = { status: newStatus };
-                if (newStatus === 'Present') { u.score = 10; if (!s.checkIn) u.checkIn = timeStr; }
-                else if (newStatus === 'Late') { u.score = 8; if (!s.checkIn) u.checkIn = timeStr; }
-                else { u.score = 0; u.checkIn = ''; u.checkOut = ''; }
-                return { ...s, ...u };
-            }
-            return s;
-        }));
-        toast.success('Đã cập nhật trạng thái');
-    };
+    const filteredAttendance = attendanceList.filter(student => {
+        const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            student.id.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesStatus = statusFilter === 'all' || student.status === statusFilter;
+        return matchesSearch && matchesStatus;
+    });
 
-    const handleQuickCheckInInput = (e) => {
-        if (e.key === 'Enter' && quickId) {
-            const id = quickId.toUpperCase();
-            const idx = attendanceList.findIndex(s => s.id === id);
-            if (idx !== -1) {
-                handleQuickStatus(id, 'Present');
-                toast.success(`Check-in thành công: ${attendanceList[idx].name}`);
-            } else {
-                toast.warning('Không tìm thấy MSSV');
-            }
-            setQuickId('');
-        }
-    };
-
-    const handleEditStudent = (student) => {
-        setEditingStudent(student.id);
-        setEditForm({ checkIn: student.checkIn, checkOut: student.checkOut, status: student.status, score: student.score });
-    };
-
-    const handleSaveEdit = (id) => {
-        setAttendanceList(prev => prev.map(s => s.id === id ? { ...s, ...editForm } : s));
-        setEditingStudent(null);
-        toast.success('Đã lưu thay đổi');
-    };
-
-    const handleAddStudent = () => {
-        if (!newStudent.id || !newStudent.name) return toast.error('Nhập đủ thông tin');
-        if (attendanceList.some(s => s.id === newStudent.id)) return toast.error('Đã tồn tại');
-        setAttendanceList([{ ...newStudent, checkIn: '', checkOut: '', status: 'Absent', score: 0 }, ...attendanceList]);
-        setShowAddModal(false);
-        setNewStudent({ id: '', name: '', email: '' });
-        toast.success('Đã thêm sinh viên');
-    };
-
-    const filtered = attendanceList.filter(s =>
-        (s.name.toLowerCase().includes(searchTerm.toLowerCase()) || s.id.toLowerCase().includes(searchTerm.toLowerCase())) &&
-        (statusFilter === 'all' || s.status === statusFilter)
+    const totalPages = Math.ceil(filteredAttendance.length / itemsPerPage);
+    const paginatedAttendance = filteredAttendance.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
     );
 
-    const totalPages = Math.ceil(filtered.length / itemsPerPage);
-    const paginated = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
     const summary = getAttendanceSummary();
 
-    if (loading) return <div className="flex items-center justify-center h-screen">Đang tải...</div>;
+    if (loading) return (
+        <div className="flex items-center justify-center h-screen">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+        </div>
+    );
     if (!event) return null;
 
     return (
-        <div className="p-8 space-y-8 max-w-[1600px] mx-auto pb-20 animate-fade-up">
-            <div className="flex items-center justify-between">
+        <div className="space-y-6 animate-fade-up max-w-[1600px] mx-auto p-8 pb-20">
+            {/* Header */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex items-center gap-4">
-                    <button onClick={() => navigate('/admin/events')} className="p-2 border rounded-lg hover:bg-slate-50 border-slate-200 transition-colors"><ArrowLeft /></button>
+                    <button
+                        onClick={() => navigate('/admin/events')}
+                        className="p-2 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
+                    >
+                        <ArrowLeft className="w-6 h-6 text-slate-600" />
+                    </button>
                     <div>
-                        <h1 className="text-3xl font-black text-slate-900 tracking-tight">{event.title}</h1>
-                        <p className="text-slate-500 font-medium">{event.startTime}</p>
+                        <h1 className="text-4xl font-black text-slate-900 tracking-tight">{event.title}</h1>
+                        <p className="text-slate-500 font-medium mt-1">
+                            {event.type === 'mandatory' ? 'Bắt buộc' : 'Tự nguyện'} | {event.startTime.split(' ')[0]}
+                        </p>
                     </div>
                 </div>
+                {/* Admin Actions Toolbar */}
                 <div className="flex gap-3">
-                    <button onClick={() => setShowAddModal(true)} className="btn-primary flex items-center gap-2"><Plus size={18} /> Thêm Sinh Viên</button>
-                    <button className="btn-secondary flex items-center gap-2" onClick={() => toast.success('Đang xuất báo cáo...')}><Download size={18} /> Xuất Excel</button>
+                    <button onClick={handleAutoCalculate} className="btn-secondary flex items-center gap-2 text-indigo-700 bg-indigo-50 border-indigo-100">
+                        <Calculator size={18} /> Tính điểm
+                    </button>
+                    <button onClick={() => setShowAddModal(true)} className="btn-primary flex items-center gap-2">
+                        <Plus size={18} /> Thêm SV
+                    </button>
                 </div>
             </div>
 
+            {/* Info & Summary */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Event Information Card (Student Style) */}
                 <div className="card-premium">
-                    <h2 className="text-xl font-black mb-6 flex items-center gap-3 text-slate-900"><Calendar size={20} className="text-indigo-600" /> Thông tin Sự kiện</h2>
-                    <div className="space-y-4 text-slate-600">
-                        <p><strong>Địa điểm:</strong> {event.location}</p>
-                        <p><strong>Tổ chức:</strong> {event.organizer}</p>
-                        <p className="leading-relaxed"><strong>Mô tả:</strong> {event.description || 'Chương trình đào tạo kỹ năng chuyên sâu dành cho sinh viên.'}</p>
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-xl font-black text-slate-900">Thông tin Sự kiện</h2>
+                        <button onClick={() => navigate(`/admin/events`)} className="text-indigo-600 text-xs font-bold hover:underline">Chỉnh sửa</button>
+                    </div>
+
+                    <div className="space-y-4">
+                        <div>
+                            <label className="text-xs font-black text-slate-400 uppercase tracking-wider">Mô tả:</label>
+                            <p className="text-sm text-slate-700 mt-1 leading-relaxed">
+                                {event.description || 'Không có mô tả chi tiết.'}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label className="text-xs font-black text-slate-400 uppercase tracking-wider">Địa điểm:</label>
+                            <div className="flex items-center gap-2 mt-1">
+                                <MapPin className="w-4 h-4 text-indigo-500" />
+                                <p className="text-sm font-bold text-slate-700">{event.location}</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="text-xs font-black text-slate-400 uppercase tracking-wider">Hình thức check-in:</label>
+                            <div className="flex items-center gap-2 mt-1">
+                                <QrCode className="w-4 h-4 text-indigo-500" />
+                                <p className="text-sm font-bold text-slate-700">QR Code / Thủ công</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="text-xs font-black text-slate-400 uppercase tracking-wider">Trạng thái:</label>
+                            <div className="mt-1">
+                                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black ${event.status === 'completed' ? 'bg-emerald-100 text-emerald-700' :
+                                        event.status === 'upcoming' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'
+                                    }`}>
+                                    <CheckCircle2 className="w-3 h-3" />
+                                    {event.status === 'completed' ? 'Đã kết thúc' : event.status === 'upcoming' ? 'Sắp diễn ra' : event.status}
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
+
+                {/* Attendance Summary Card (Student Style with Progress Bar) */}
                 <div className="card-premium">
-                    <h2 className="text-xl font-black mb-6 flex items-center gap-3 text-slate-900"><Users size={20} className="text-indigo-600" /> Thống kê Điểm danh</h2>
-                    <div className="grid grid-cols-3 gap-6">
-                        <div className="text-center p-5 bg-emerald-50 rounded-2xl border border-emerald-100">
-                            <p className="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1">CÓ MẶT</p>
-                            <p className="text-3xl font-black text-emerald-700">{summary.present}</p>
+                    <div className="flex justify-between items-center mb-6">
+                        <h2 className="text-xl font-black text-slate-900">Thống kê Điểm danh</h2>
+                        <button onClick={loadData} className="p-2 hover:bg-slate-100 rounded-full transition-colors"><RefreshCw size={16} /></button>
+                    </div>
+
+                    <div className="space-y-4">
+                        <div className="flex justify-between items-center">
+                            <span className="text-sm font-bold text-slate-600">Tổng đăng ký:</span>
+                            <span className="text-2xl font-black text-slate-900">{summary.total}</span>
                         </div>
-                        <div className="text-center p-5 bg-yellow-50 rounded-2xl border border-yellow-100">
-                            <p className="text-[10px] font-black text-yellow-600 uppercase tracking-widest mb-1">MUỘN</p>
-                            <p className="text-3xl font-black text-yellow-700">{summary.late}</p>
+
+                        <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+                                    <span className="text-sm font-bold text-slate-600">Có mặt (Present):</span>
+                                </div>
+                                <span className="text-lg font-black text-emerald-600">{summary.present} ({summary.presentPercent}%)</span>
+                            </div>
+
+                            <div className="flex justify-between items-center">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                    <span className="text-sm font-bold text-slate-600">Đến muộn (Late):</span>
+                                </div>
+                                <span className="text-lg font-black text-yellow-600">{summary.late} ({summary.latePercent}%)</span>
+                            </div>
+
+                            <div className="flex justify-between items-center">
+                                <div className="flex items-center gap-2">
+                                    <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                                    <span className="text-sm font-bold text-slate-600">Vắng (Absent):</span>
+                                </div>
+                                <span className="text-lg font-black text-red-600">{summary.absent} ({summary.absentPercent}%)</span>
+                            </div>
                         </div>
-                        <div className="text-center p-5 bg-red-50 rounded-2xl border border-red-100">
-                            <p className="text-[10px] font-black text-red-600 uppercase tracking-widest mb-1">VẮNG</p>
-                            <p className="text-3xl font-black text-red-700">{summary.absent}</p>
+
+                        {/* Progress Bar */}
+                        <div className="mt-6">
+                            <div className="h-3 bg-slate-100 rounded-full overflow-hidden flex">
+                                <div className="bg-emerald-500 transition-all duration-500" style={{ width: `${summary.presentPercent}%` }}></div>
+                                <div className="bg-yellow-500 transition-all duration-500" style={{ width: `${summary.latePercent}%` }}></div>
+                                <div className="bg-red-500 transition-all duration-500" style={{ width: `${summary.absentPercent}%` }}></div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div className="card-premium !p-0">
-                <div className="p-8 border-b border-slate-100 flex flex-wrap items-center gap-6 justify-between">
-                    <h2 className="text-2xl font-black text-slate-900">Danh sách Chi tiết</h2>
-                    <div className="flex flex-wrap gap-4">
-                        <div className="relative group">
-                            <QrCode className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500 group-focus-within:animate-pulse" size={20} />
+            {/* Attendance List */}
+            <div className="card-premium">
+                <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-xl font-black text-slate-900">Danh sách Điểm danh</h2>
+                    <div className="flex items-center gap-3">
+                        {/* Quick Check-in Input for Admin */}
+                        <div className="relative group hidden md:block">
+                            <QrCode className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-indigo-500" />
                             <input
-                                type="text" placeholder="ĐIỂM DANH NHANH (Enter)..."
-                                className="pl-12 pr-6 py-3 border-2 border-emerald-500 rounded-xl text-sm w-72 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 font-black placeholder:text-emerald-300 transition-all bg-emerald-50/20"
-                                value={quickId} onChange={e => setQuickId(e.target.value)} onKeyDown={handleQuickCheckInInput}
+                                type="text"
+                                placeholder="Nhập MSSV check-in..."
+                                className="pl-9 pr-4 py-2 border border-indigo-200 bg-indigo-50 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold"
+                                value={quickId}
+                                onChange={(e) => setQuickId(e.target.value)}
+                                onKeyDown={handleQuickCheckInInput}
                             />
                         </div>
+
                         <div className="relative">
-                            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={20} />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                             <input
-                                type="text" placeholder="Tìm kiếm..."
-                                className="pl-12 pr-6 py-3 border border-slate-200 rounded-xl text-sm w-64 focus:outline-none focus:border-indigo-500 bg-slate-50 focus:bg-white transition-all"
-                                value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
+                                type="text"
+                                placeholder="Tìm kiếm..."
+                                className="pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
-                        <div className="flex border border-slate-200 rounded-xl overflow-hidden shrink-0">
-                            {['all', 'Present', 'Late', 'Absent'].map(s => (
-                                <button key={s} onClick={() => setStatusFilter(s)} className={`px-5 py-3 text-xs font-black transition-all ${statusFilter === s ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-50 border-r last:border-r-0'}`}>
-                                    {s === 'all' ? 'Tất cả' : s === 'Present' ? 'Có mặt' : s === 'Late' ? 'Muộn' : 'Vắng'}
-                                </button>
-                            ))}
-                        </div>
+                        <button className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors">
+                            <Filter className="w-4 h-4 text-slate-600" />
+                        </button>
                     </div>
                 </div>
 
+                {/* Filter Tabs */}
+                <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+                    {['all', 'Present', 'Late', 'Absent'].map((status) => (
+                        <button
+                            key={status}
+                            onClick={() => setStatusFilter(status)}
+                            className={`px-4 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition-all ${statusFilter === status
+                                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                }`}
+                        >
+                            {status === 'all' ? 'Tất cả' : status === 'Present' ? 'Có mặt' : status === 'Late' ? 'Muộn' : 'Vắng'}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Table */}
                 <div className="overflow-x-auto">
                     <table className="w-full">
                         <thead>
-                            <tr className="bg-slate-50/50">
-                                <th className="text-left py-5 px-8 text-xs font-black text-slate-400 uppercase tracking-widest">MSSV</th>
-                                <th className="text-left py-5 px-6 text-xs font-black text-slate-400 uppercase tracking-widest">Sinh viên</th>
-                                <th className="text-center py-5 px-6 text-xs font-black text-slate-400 uppercase tracking-widest">Giờ vào</th>
-                                <th className="text-center py-5 px-6 text-xs font-black text-slate-400 uppercase tracking-widest">Giờ ra</th>
-                                <th className="text-left py-5 px-6 text-xs font-black text-slate-400 uppercase tracking-widest">Trạng thái</th>
-                                <th className="text-center py-5 px-6 text-xs font-black text-slate-400 uppercase tracking-widest">Điểm rèn luyện</th>
-                                <th className="text-center py-5 px-8 text-xs font-black text-slate-400 uppercase tracking-widest">Thao tác</th>
+                            <tr className="border-b border-slate-200">
+                                <th className="text-left py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-wider">MSSV</th>
+                                <th className="text-left py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-wider">Họ và Tên</th>
+                                <th className="text-left py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-wider">Vào</th>
+                                <th className="text-left py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-wider">Ra</th>
+                                <th className="text-left py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-wider">Trạng thái</th>
+                                <th className="text-left py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-wider">Điểm</th>
+                                <th className="text-right py-4 px-6 text-xs font-black text-slate-500 uppercase tracking-wider">Thao tác</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
-                            {paginated.map(s => (
-                                <tr key={s.id} className="hover:bg-slate-50/30 transition-colors">
-                                    <td className="py-6 px-8 font-black text-indigo-600 text-sm">{s.id}</td>
-                                    <td className="py-6 px-6"><div><p className="font-black text-slate-900 text-sm">{s.name}</p><p className="text-xs text-slate-400 mt-0.5">{s.email}</p></div></td>
-                                    <td className="py-6 px-6 text-center">
-                                        {editingStudent === s.id ? <input type="time" value={editForm.checkIn} onChange={e => setEditForm({ ...editForm, checkIn: e.target.value })} className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500/20" /> : <span className="text-sm font-bold text-slate-600">{s.checkIn || '--:--'}</span>}
+                        <tbody>
+                            {paginatedAttendance.map((student) => (
+                                <tr key={student.uid} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                                    <td className="py-5 px-6">
+                                        <span className="text-sm font-bold text-indigo-600">{student.id}</span>
                                     </td>
-                                    <td className="py-6 px-6 text-center">
-                                        {editingStudent === s.id ? <input type="time" value={editForm.checkOut} onChange={e => setEditForm({ ...editForm, checkOut: e.target.value })} className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-indigo-500/20" /> : <span className="text-sm font-bold text-slate-600">{s.checkOut || '--:--'}</span>}
+                                    <td className="py-5 px-6">
+                                        <span className="text-sm font-bold text-slate-900">{student.name}</span>
                                     </td>
-                                    <td className="py-6 px-6">
-                                        <span className={`inline-flex items-center px-4 py-1.5 rounded-full text-[11px] font-black border ${s.status === 'Present' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : s.status === 'Late' ? 'bg-yellow-50 text-yellow-700 border-yellow-100' : 'bg-red-50 text-red-700 border-red-100'}`}>
-                                            {s.status === 'Present' ? 'CÓ MẶT' : s.status === 'Late' ? 'ĐẾN MUỘN' : 'VẮNG MẶT'}
+                                    <td className="py-5 px-6">
+                                        <span className="text-sm text-slate-600">{student.checkIn || '-'}</span>
+                                    </td>
+                                    <td className="py-5 px-6">
+                                        <span className="text-sm text-slate-600">{student.checkOut || '-'}</span>
+                                    </td>
+                                    <td className="py-5 px-6">
+                                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black ${student.status === 'Present' ? 'bg-emerald-100 text-emerald-700' :
+                                                student.status === 'Late' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
+                                            }`}>
+                                            {student.status === 'Present' && <CheckCircle2 className="w-3 h-3" />}
+                                            {student.status === 'Late' && <AlertCircle className="w-3 h-3" />}
+                                            {(student.status === 'Absent' || student.status === 'Registered') && <XCircle className="w-3 h-3" />}
+                                            {student.status === 'Registered' ? 'Absent' : student.status}
                                         </span>
                                     </td>
-                                    <td className="py-6 px-6 text-center font-black text-slate-900 text-sm">{s.score}đ</td>
-                                    <td className="py-6 px-8">
-                                        <div className="flex justify-center gap-3">
-                                            {editingStudent === s.id ? (
-                                                <button onClick={() => handleSaveEdit(s.id)} className="p-2.5 bg-indigo-600 text-white rounded-xl shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition-all"><Save size={18} /></button>
-                                            ) : (
-                                                <div className="flex items-center gap-2">
-                                                    <button onClick={() => handleEditStudent(s)} className="p-2.5 border border-slate-200 rounded-xl text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Sửa chi tiết"><Edit2 size={16} /></button>
-                                                    <div className="w-px h-6 bg-slate-100 mx-1"></div>
-                                                    <button onClick={() => handleQuickStatus(s.id, 'Present')} className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-600 hover:text-white transition-all border border-emerald-100" title="Có mặt"><UserCheck size={16} /></button>
-                                                    <button onClick={() => handleQuickStatus(s.id, 'Late')} className="p-2.5 bg-yellow-50 text-yellow-600 rounded-xl hover:bg-yellow-600 hover:text-white transition-all border border-yellow-100" title="Muộn"><UserMinus size={16} /></button>
-                                                    <button onClick={() => handleQuickStatus(s.id, 'Absent')} className="p-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-600 hover:text-white transition-all border border-red-100" title="Vắng"><UserX size={16} /></button>
-                                                </div>
-                                            )}
+                                    <td className="py-5 px-6">
+                                        <span className="text-sm font-black text-slate-900">{student.score}</span>
+                                    </td>
+                                    <td className="py-5 px-6 text-right">
+                                        {/* Manual Attendance Buttons */}
+                                        <div className="flex items-center justify-end gap-2">
+                                            <button onClick={() => handleQuickStatus(student.uid, 'Present')} className="p-2 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-500 hover:text-white transition-all" title="Có mặt"><UserCheck size={16} /></button>
+                                            <button onClick={() => handleQuickStatus(student.uid, 'Late')} className="p-2 bg-yellow-50 text-yellow-600 rounded-lg hover:bg-yellow-500 hover:text-white transition-all" title="Muộn"><UserMinus size={16} /></button>
+                                            <button onClick={() => handleQuickStatus(student.uid, 'Absent')} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-500 hover:text-white transition-all" title="Vắng"><UserX size={16} /></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -275,11 +498,42 @@ const AdminEventDetail = () => {
                     </table>
                 </div>
 
-                <div className="p-8 border-t border-slate-100 flex items-center justify-between">
-                    <p className="text-sm font-bold text-slate-500 tracking-tight">Trang <span className="text-slate-900">{currentPage}</span> / {totalPages || 1}</p>
-                    <div className="flex gap-3">
-                        <button onClick={() => setCurrentPage(p => Math.max(1, p - 1))} className="p-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-30" disabled={currentPage === 1}><ChevronLeft size={20} /></button>
-                        <button onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))} className="p-3 border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors disabled:opacity-30" disabled={currentPage === totalPages}><ChevronRight size={20} /></button>
+                {/* Pagination */}
+                <div className="flex items-center justify-between mt-6 pt-6 border-t border-slate-200">
+                    <div className="text-sm text-slate-600">
+                        Showing <span className="font-bold">{(currentPage - 1) * itemsPerPage + 1}</span> to{' '}
+                        <span className="font-bold">{Math.min(currentPage * itemsPerPage, filteredAttendance.length)}</span> of{' '}
+                        <span className="font-bold">{filteredAttendance.length}</span> students
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                            disabled={currentPage === 1}
+                            className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <ChevronLeft className="w-4 h-4" />
+                        </button>
+
+                        {[...Array(totalPages)].map((_, i) => (
+                            <button
+                                key={i + 1}
+                                onClick={() => setCurrentPage(i + 1)}
+                                className={`w-10 h-10 rounded-lg font-bold text-sm transition-all ${currentPage === i + 1
+                                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20'
+                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                                    }`}
+                            >
+                                {i + 1}
+                            </button>
+                        ))}
+
+                        <button
+                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                            disabled={currentPage === totalPages}
+                            className="p-2 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <ChevronRight className="w-4 h-4" />
+                        </button>
                     </div>
                 </div>
             </div>
@@ -291,19 +545,17 @@ const AdminEventDetail = () => {
                         <div className="space-y-6">
                             <div>
                                 <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Mã số sinh viên (MSSV)</label>
-                                <input placeholder="Ví dụ: STU-1234" className="w-full border border-slate-200 p-4 rounded-2xl focus:outline-none focus:border-indigo-500 bg-slate-50" value={newStudent.id} onChange={e => setNewStudent({ ...newStudent, id: e.target.value.toUpperCase() })} />
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Họ và tên</label>
-                                <input placeholder="Nguyễn Văn A" className="w-full border border-slate-200 p-4 rounded-2xl focus:outline-none focus:border-indigo-500 bg-slate-50" value={newStudent.name} onChange={e => setNewStudent({ ...newStudent, name: e.target.value })} />
-                            </div>
-                            <div>
-                                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Email (Tùy chọn)</label>
-                                <input placeholder="email@student.edu.vn" className="w-full border border-slate-200 p-4 rounded-2xl focus:outline-none focus:border-indigo-500 bg-slate-50" value={newStudent.email} onChange={e => setNewStudent({ ...newStudent, email: e.target.value })} />
+                                <input
+                                    placeholder="Ví dụ: STU-1234"
+                                    className="w-full border border-slate-200 p-4 rounded-2xl focus:outline-none focus:border-indigo-500 bg-slate-50"
+                                    value={newStudentId}
+                                    onChange={e => setNewStudentId(e.target.value)}
+                                />
+                                <p className="text-xs text-slate-400 mt-2 font-medium">* Sinh viên phải có tài khoản trong hệ thống</p>
                             </div>
                         </div>
                         <div className="flex gap-4 mt-10">
-                            <button onClick={handleAddStudent} className="flex-1 btn-primary py-4 rounded-2xl">Xác nhận Thêm</button>
+                            <button onClick={handleAddStudent} className="flex-1 btn-primary py-4 rounded-2xl">Thêm Ngay</button>
                             <button onClick={() => setShowAddModal(false)} className="flex-1 btn-secondary py-4 rounded-2xl">Hủy bỏ</button>
                         </div>
                     </div>

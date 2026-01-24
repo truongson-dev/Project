@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     Plus,
     Search,
@@ -17,6 +18,7 @@ import {
 import { api } from '../../utils/api';
 
 const EventManager = () => {
+    const navigate = useNavigate();
     const [events, setEvents] = useState([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
@@ -195,7 +197,11 @@ const EventManager = () => {
                                             >
                                                 <Trash2 className="w-5 h-5" />
                                             </button>
-                                            <button className="p-2.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all">
+                                            <button
+                                                onClick={() => navigate(`/admin/events/${event.id}`)}
+                                                className="p-2.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-all"
+                                                title="Chi tiết & Điểm danh"
+                                            >
                                                 <ExternalLink className="w-5 h-5" />
                                             </button>
                                         </div>
