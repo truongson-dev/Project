@@ -129,18 +129,18 @@ export const api = {
             const list = [];
 
             Object.entries(data).forEach(([eventId, students]) => {
-            if (!students) return;
+                if (!students) return;
 
-            Object.entries(students).forEach(([uid, item]) => {
-                list.push({
-                eventId,
-                uid,           // BẮT BUỘC phải có
-                status: item.status || "Absent",
-                score: item.score ?? 0,
-                checkIn: item.checkIn || "",
-                checkOut: item.checkOut || ""
+                Object.entries(students).forEach(([uid, item]) => {
+                    list.push({
+                        eventId,
+                        uid,           // BẮT BUỘC phải có
+                        status: item.status || "Absent",
+                        score: item.score ?? 0,
+                        checkIn: item.checkIn || "",
+                        checkOut: item.checkOut || ""
+                    });
                 });
-            });
             });
 
             return list;
@@ -148,16 +148,26 @@ export const api = {
             console.error(e);
             return [];
         }
-        },
+    },
+
+    markAttendance: async (eventId, uid, data) => {
+        const path = `attendance/${eventId}/${uid}`;
+        const attRef = ref(rtdb, path);
+        await update(attRef, {
+            ...data,
+            timestamp: new Date().toISOString()
+        });
+        return { success: true };
+    },
 
     getUsers: async () => {
-    const snap = await get(ref(rtdb, 'users'));
-    if (!snap.exists()) return [];
-    return Object.keys(snap.val());
+        const snap = await get(ref(rtdb, 'users'));
+        if (!snap.exists()) return [];
+        return Object.keys(snap.val());
     },
     checkIn: async (uid, eventId) => {
         const now = new Date();
-        const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
         const attRef = ref(rtdb, `attendance/${eventId}/${uid}`);
         await update(attRef, {
@@ -167,7 +177,7 @@ export const api = {
         });
 
         return { success: true };
-        },
+    },
 
 
     // User Helpers
