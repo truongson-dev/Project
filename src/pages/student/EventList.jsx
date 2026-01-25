@@ -52,7 +52,7 @@ const EventList = () => {
             toast.info(`Đang đăng ký: ${event.title}...`);
             await api.registerEvent({
                 eventId: event.id,
-                studentId: user.studentId || user.uid,
+                studentId: user.uid,
                 studentName: user.name,
                 eventTitle: event.title
             });
@@ -166,14 +166,14 @@ const EventList = () => {
                                     </div>
                                     <div className="flex items-center gap-3 text-slate-500 text-sm font-bold">
                                         <Users className="w-4 h-4 text-indigo-500" />
-                                        <span>56/{event.maxStudents} Sinh viên đã đăng ký</span>
+                                        <span>56/{event.maxParticipants} Sinh viên đã đăng ký</span>
                                     </div>
                                 </div>
 
                                 <div className="mt-auto pt-6 border-t border-slate-100 flex items-center justify-between">
                                     <div className="flex flex-col">
                                         <span className="text-[10px] text-slate-400 font-black uppercase tracking-widest">Điểm thưởng</span>
-                                        <span className="text-xl font-black text-indigo-600">+{event.rewardPoint}</span>
+                                        <span className="text-xl font-black text-indigo-600">+{event.trainingPoints}</span>
                                     </div>
                                     <button
                                         onClick={(e) => {

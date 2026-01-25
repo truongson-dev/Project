@@ -37,12 +37,14 @@ const LeaveRequest = () => {
             const allRequests = await api.getLeaveRequests();
             // Client-side filtering since RTDB querying is basic
             const myRequests = allRequests.filter(
-                req => req.studentId === (user.studentId || user.uid)
-            );
+                req => req.userId === user.uid
+                );
             // Sort client-side
             myRequests.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
             setRequests(myRequests);
+            
+
         } catch (error) {
             console.error("Error loading requests:", error);
         } finally {
@@ -67,6 +69,18 @@ const LeaveRequest = () => {
             console.error("Error submitting request:", error);
             toast.error("Có lỗi xảy ra khi gửi đơn.");
         }
+    };
+
+    const statusLabel = {
+            pending: 'Đang chờ',
+            approved: 'Đã duyệt',
+            rejected: 'Bị từ chối'
+            };
+
+    const statusStyle = {
+    pending: 'bg-amber-100 text-amber-700',
+    approved: 'bg-emerald-100 text-emerald-700',
+    rejected: 'bg-rose-100 text-rose-700'
     };
 
     return (
@@ -170,16 +184,16 @@ const LeaveRequest = () => {
                                                 <h4 className="font-bold text-slate-900 text-lg group-hover:text-indigo-600 transition-colors">{req.title}</h4>
                                                 <div className="flex items-center gap-4 mt-2 text-slate-500 text-xs font-bold uppercase tracking-tight">
                                                     <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> {req.date}</span>
-                                                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Gửi ngày: {req.createdAt.split('T')[0]}</span>
+                                                    <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Gửi ngày: {(req.createdAt || '').split('T')[0] || '--'}</span>
                                                 </div>
                                                 <p className="mt-3 text-slate-600 text-sm line-clamp-1 italic">"{req.reason}"</p>
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-4">
-                                            <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${req.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                                            <div className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${statusStyle[req.status]}
                                                 }`}>
                                                 {req.status === 'pending' ? <Clock className="w-3.5 h-3.5" /> : <CheckCircle className="w-3.5 h-3.5" />}
-                                                {req.status === 'pending' ? 'Đang chờ' : 'Đã duyệt'}
+                                                {statusLabel[req.status]}
                                             </div>
                                             <button className="p-3 bg-slate-50 rounded-xl text-slate-400 hover:text-indigo-600 transition-colors">
                                                 <ChevronRight className="w-5 h-5" />
