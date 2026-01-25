@@ -30,39 +30,39 @@ const HistoryPage = () => {
     }, [user]);
 
     const loadHistory = async () => {
-    try {
-        const attendanceSnap = await get(ref(rtdb, "attendance"));
-        const eventsSnap = await get(ref(rtdb, "events"));
+        try {
+            const attendanceSnap = await get(ref(rtdb, "attendance"));
+            const eventsSnap = await get(ref(rtdb, "events"));
 
-        const attendance = attendanceSnap.val();
-        const events = eventsSnap.val();
+            const attendance = attendanceSnap.val();
+            const events = eventsSnap.val();
 
-        const uid = user.uid;
+            const uid = user.uid;
 
-        const result = [];
+            const result = [];
 
-        for (const eventId in attendance) {
-        const record = attendance[eventId][uid];
-        if (!record) continue;
+            for (const eventId in attendance) {
+                const record = attendance[eventId][uid];
+                if (!record) continue;
 
-        const event = events[eventId];
+                const event = events[eventId];
 
-        result.push({
-            id: eventId,
-            eventName: event?.title || "Không rõ",
-            location: event?.location || "",
-            checkIn: record.checkIn,
-            score: record.score,
-            status: record.status
-        });
+                result.push({
+                    id: eventId,
+                    eventName: event?.title || "Không rõ",
+                    location: event?.location || "",
+                    checkIn: record.checkIn,
+                    score: record.score,
+                    status: record.status
+                });
+            }
+
+            setHistory(result);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoading(false);
         }
-
-        setHistory(result);
-    } catch (err) {
-        console.error(err);
-    } finally {
-        setLoading(false);
-    }
     };
 
 
@@ -72,16 +72,26 @@ const HistoryPage = () => {
         if (!timestamp) return { date: '--/--', time: '--:--' };
 
         let dateObj;
-        // Handle Firestore Timestamp (has seconds and nanoseconds)
         if (timestamp.seconds) {
             dateObj = new Date(timestamp.seconds * 1000);
         } else if (typeof timestamp === 'string') {
-            dateObj = new Date(timestamp);
+            // Handle DD/MM/YYYY format if present
+            if (timestamp.includes('/')) {
+                const parts = timestamp.split(/[\s,]+/);
+                const dateParts = parts[0].split('/');
+                if (dateParts.length === 3) {
+                    // Try to construct YYYY-MM-DD
+                    const isoStr = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}T${parts[1] || '00:00'}`;
+                    dateObj = new Date(isoStr);
+                }
+            }
+            if (!dateObj || isNaN(dateObj.getTime())) {
+                dateObj = new Date(timestamp);
+            }
         } else {
-            dateObj = timestamp; // Assuming it's already a JS Date
+            dateObj = timestamp;
         }
 
-        // Check if date is valid
         if (isNaN(dateObj.getTime())) return { date: '--/--', time: '--:--' };
 
         return {

@@ -53,11 +53,24 @@ export const api = {
                 const data = snapshot.val();
                 return Object.keys(data)
                     .map(key => ({ id: key, ...data[key] }))
-                    .filter(item => item.studentId === studentId);
+                    .filter(item => item.userId === studentId || item.studentId === studentId);
             }
             return [];
         } catch (error) {
             console.error("Error fetching registrations:", error);
+            return [];
+        }
+    },
+    getAllRegistrations: async () => {
+        try {
+            const snapshot = await get(ref(rtdb, 'registrations'));
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                return Object.keys(data).map(key => ({ id: key, ...data[key] }));
+            }
+            return [];
+        } catch (error) {
+            console.error("Error fetching all registrations:", error);
             return [];
         }
     },
@@ -113,15 +126,15 @@ export const api = {
             if (snapshot.exists()) {
                 const data = snapshot.val();
                 const list = [];
-                // data structure: eventId -> studentId -> { info }
+                // data structure: eventId -> userId -> { info }
                 Object.keys(data).forEach(eventId => {
                     const eventAttendance = data[eventId];
                     if (eventAttendance) {
-                        Object.keys(eventAttendance).forEach(studentId => {
+                        Object.keys(eventAttendance).forEach(userId => {
                             list.push({
                                 eventId,
-                                studentId,
-                                ...eventAttendance[studentId]
+                                userId,
+                                ...eventAttendance[userId]
                             });
                         });
                     }
@@ -134,13 +147,30 @@ export const api = {
             return [];
         }
     },
-    checkIn: async (studentId, eventId) => {
-        const timestamp = new Date().toLocaleString('en-GB');
-        const attRef = ref(rtdb, `attendance/${eventId}/${studentId}`);
-        await set(attRef, {
+    markAttendance: async (eventId, userId, data) => {
+        const attRef = ref(rtdb, `attendance/${eventId}/${userId}`);
+        const timestamp = new Date().toLocaleString('vi-VN');
+        await update(attRef, {
+            ...data,
+            updatedAt: timestamp
+        });
+        return { success: true };
+    },
+    checkIn: async (userId, eventId, status = 'Present', score = 0) => {
+        const timestamp = new Date().toLocaleString('vi-VN');
+        const attRef = ref(rtdb, `attendance/${eventId}/${userId}`);
+        await update(attRef, {
             checkIn: timestamp,
-            status: 'on-time', // Logic can be improved to compare with event time
-            score: 10
+            status: status,
+            score: score
+        });
+        return { success: true };
+    },
+    checkOut: async (userId, eventId) => {
+        const timestamp = new Date().toLocaleString('vi-VN');
+        const attRef = ref(rtdb, `attendance/${eventId}/${userId}`);
+        await update(attRef, {
+            checkOut: timestamp
         });
         return { success: true };
     },

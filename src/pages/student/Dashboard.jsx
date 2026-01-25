@@ -54,22 +54,22 @@ const StudentDashboard = () => {
                     const myAttendance = attendance.filter(a => {
                         console.log("compare:", a.studentId, user?.uid);
                         return a.studentId === user?.uid;
-                        });
+                    });
 
                     // Mock calculation for trends (e.g. grouped by week or just last 5 events)
                     // Since we don't have weeks, we'll map last 5 attendances
                     const sorted = [...myAttendance].sort(
                         (a, b) => new Date(a.checkIn) - new Date(b.checkIn)
-                        );
+                    );
                     const recent = sorted.slice(-8);
 
                     const trends = recent.map(a => ({
-                    name: a.checkIn.split(',')[0], // YYYY-MM-DD
-                    score: a.score || 0
+                        name: a.checkIn.split(',')[0], // YYYY-MM-DD
+                        score: a.score || 0
                     }));
 
                     setTrendData(
-                    trends.length ? trends : [{ name: 'Chưa có dữ liệu', score: 0 }]
+                        trends.length ? trends : [{ name: 'Chưa có dữ liệu', score: 0 }]
                     );
                     // Process pie data
                     const onTime = myAttendance.filter(a => a.status === 'on-time').length;
@@ -80,9 +80,9 @@ const StudentDashboard = () => {
                     const total = onTime + late + absent || 1;
 
                     setPieData([
-                    { name: 'Đúng giờ', value: Math.round(onTime / total * 100), color: '#4f46e5' },
-                    { name: 'Đi trễ', value: Math.round(late / total * 100), color: '#f59e0b' },
-                    { name: 'Vắng', value: Math.round(absent / total * 100), color: '#ef4444' },
+                        { name: 'Đúng giờ', value: Math.round(onTime / total * 100), color: '#4f46e5' },
+                        { name: 'Đi trễ', value: Math.round(late / total * 100), color: '#f59e0b' },
+                        { name: 'Vắng', value: Math.round(absent / total * 100), color: '#ef4444' },
                     ]);
                 }
             } catch (error) {
@@ -121,9 +121,18 @@ const StudentDashboard = () => {
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {[
-                    { label: 'Điểm chuyên cần', value: (user?.attendanceScore || 0) + '%', icon: TrendingUp, color: 'text-indigo-600', bg: 'bg-indigo-50', trend: '+2.5%' },
-                    { label: 'Sự kiện tham gia', value: user?.totalEvents || 0, icon: Calendar, color: 'text-emerald-600', bg: 'bg-emerald-50', trend: 'Tháng này' },
-                    { label: 'Tỉ lệ tham gia', value: (user?.participationRate || 0) + '%', icon: CheckCircle2, color: 'text-sky-600', bg: 'bg-sky-50', trend: 'Top 5%' },
+                    {
+                        label: 'Điểm chuyên cần',
+                        value: (trendData.length > 0 && trendData[0].name !== 'Chưa có dữ liệu'
+                            ? Math.round(trendData.reduce((acc, curr) => acc + curr.score, 0) / trendData.length)
+                            : 0) + '%',
+                        icon: TrendingUp,
+                        color: 'text-indigo-600',
+                        bg: 'bg-indigo-50',
+                        trend: '+2.5%'
+                    },
+                    { label: 'Sự kiện tham gia', value: pieData.reduce((acc, curr) => curr.name !== 'Vắng' ? acc + (curr.value > 0 ? 1 : 0) : acc, 0), icon: Calendar, color: 'text-emerald-600', bg: 'bg-emerald-50', trend: 'Tháng này' },
+                    { label: 'Tỉ lệ tham gia', value: (pieData.find(p => p.name === 'Đúng giờ')?.value || 0) + '%', icon: CheckCircle2, color: 'text-sky-600', bg: 'bg-sky-50', trend: 'Top 5%' },
                     { label: 'Xếp hạng lớp', value: '#' + (user?.rank || 1), icon: Award, color: 'text-amber-600', bg: 'bg-amber-50', trend: 'Cải thiện' },
                 ].map((stat, i) => (
                     <div key={i} className="card-premium p-6 group">
