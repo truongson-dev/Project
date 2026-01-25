@@ -35,17 +35,17 @@ import { rtdb } from "../../services/firebase";
 const AdminEventDetail = () => {
     const { eventId } = useParams();
     const navigate = useNavigate();
-    const [event, setEvent] = useState(null);
-    const [attendanceList, setAttendanceList] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all');
-    const [currentPage, setCurrentPage] = useState(1);
+    const [event, setEvent] = useState(null);               // Chứa toàn bộ thông tin về sự kiện
+    const [attendanceList, setAttendanceList] = useState([]); // Danh sách sinh viên đi học/đăng ký của sự kiện này
+    const [loading, setLoading] = useState(true);            // Hiển thị vòng xoay khi đang tải dữ liệu
+    const [searchTerm, setSearchTerm] = useState('');       // Nội dung tìm kiếm tên hoặc MSSV
+    const [statusFilter, setStatusFilter] = useState('all'); // Lưu lựa chọn lọc theo trạng thái
+    const [currentPage, setCurrentPage] = useState(1);       // Quản lý số trang hiển thị
 
-    // Edit state
-    const [isEditing, setIsEditing] = useState(false);
-    const [editForm, setEditForm] = useState({});
-    const [usersMap, setUsersMap] = useState({});
+    // --- CÁC BIẾN PHỤC VỤ CHỈNH SỬA ---
+    const [isEditing, setIsEditing] = useState(false);      // Đang bật/tắt chế độ sửa thông tin
+    const [editForm, setEditForm] = useState({});            // Lưu các thay đổi tạm thời của form
+    const [usersMap, setUsersMap] = useState({});           // Map dùng tra cứu thông tin sinh viên nhanh chóng
 
     const itemsPerPage = 8;
 
@@ -74,20 +74,26 @@ const AdminEventDetail = () => {
             const attSnap = await get(ref(rtdb, `attendance/${eventId}`));
             const attendanceData = attSnap.exists() ? attSnap.val() : {};
 
+            // TỔNG HỢP: Kết hợp dữ liệu điểm danh và thông tin User
             const mergedList = Object.keys(attendanceData).map(uid => {
-                const userInfo = uMap[uid] || { name: 'Unknown', studentId: 'N/A', email: '' };
+                const userInfo = uMap[uid] || { name: 'Chưa biết', studentId: 'N/A', email: '' };
                 const attRecord = attendanceData[uid];
+
+                // Trả về một object sinh viên hoàn chỉnh với trạng thái tiếng Việt
                 return {
                     uid: uid,
                     id: userInfo.studentId || 'N/A',
-                    name: userInfo.name || 'Unknown',
+                    name: userInfo.name || 'Chưa biết',
                     email: userInfo.email || '',
                     checkIn: attRecord?.checkIn || '',
                     checkOut: attRecord?.checkOut || '',
-                    status: attRecord?.status || 'Present',
+                    // Chuyển đổi mã trạng thái sang tiếng Việt linh hoạt cho giao diện
+                    status: attRecord?.status === 'on-time' || attRecord?.status === 'Present' || attRecord?.status === 'Có mặt' ? 'Có mặt' :
+                        attRecord?.status === 'late' || attRecord?.status === 'Late' || attRecord?.status === 'Đi muộn' ? 'Đi muộn' :
+                            attRecord?.status === 'Registered' || attRecord?.status === 'Đã đăng ký' ? 'Đã đăng ký' : 'Vắng mặt',
                     score: attRecord?.score || 0
                 };
-            }).filter(student => student.name !== 'Sinh viên' && student.name !== 'Unknown');
+            }).filter(student => student.name !== 'Sinh viên' && student.name !== 'Chưa biết');
 
             setAttendanceList(mergedList);
         } catch (err) {
@@ -109,14 +115,16 @@ const AdminEventDetail = () => {
         }
     };
 
+    // --- HÀM TỔNG HỢP CÔNG TÁC ĐIỂM DANH (CHO BIỂU ĐỒ) ---
     const getAttendanceSummary = () => {
         const total = attendanceList.length;
-        const present = attendanceList.filter(s => s.status === 'Present').length;
-        const late = attendanceList.filter(s => s.status === 'Late').length;
-        const absent = attendanceList.filter(s => s.status === 'Absent' || s.status === 'Registered').length;
+        const present = attendanceList.filter(s => s.status === 'Có mặt' || s.status === 'Present').length;
+        const late = attendanceList.filter(s => s.status === 'Đi muộn' || s.status === 'Late').length;
+        const absent = attendanceList.filter(s => s.status === 'Vắng mặt' || s.status === 'Absent' || s.status === 'Đã đăng ký').length;
 
         return {
             total, present, late, absent,
+            // Tính toán tỷ lệ phần trăm tương ứng
             presentPercent: total > 0 ? Math.round((present / total) * 100) : 0,
             latePercent: total > 0 ? Math.round((late / total) * 100) : 0,
             absentPercent: total > 0 ? Math.round((absent / total) * 100) : 0
@@ -368,10 +376,10 @@ const AdminEventDetail = () => {
                                         <span className="text-sm text-slate-600">{student.checkOut || '-'}</span>
                                     </td>
                                     <td className="py-5 px-6">
-                                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black ${student.status === 'Present' ? 'bg-emerald-100 text-emerald-700' :
-                                            student.status === 'Late' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
+                                        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black ${student.status === 'Có mặt' || student.status === 'Present' ? 'bg-emerald-100 text-emerald-700' :
+                                            student.status === 'Đi muộn' || student.status === 'Late' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
                                             }`}>
-                                            {student.status === 'Present' ? 'Đã tham gia' : student.status === 'Late' ? 'Đến muộn' : 'Vắng mặt'}
+                                            {student.status === 'Có mặt' || student.status === 'Present' ? 'Đã tham gia' : student.status === 'Đi muộn' || student.status === 'Late' ? 'Đến muộn' : 'Vắng mặt'}
                                         </span>
                                     </td>
                                     <td className="py-5 px-6">

@@ -110,8 +110,8 @@ const EventManager = () => {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 {[
                     { label: 'Tổng sự kiện', value: events.length, icon: Calendar, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-                    { label: 'Sắp diễn ra', value: events.filter(e => e.status === 'upcoming').length, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50' },
-                    { label: 'Đã hoàn thành', value: events.filter(e => e.status === 'completed').length, icon: FileCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+                    { label: 'Sắp diễn ra', value: events.filter(e => e.status === 'upcoming' || e.status === 'Sắp diễn ra').length, icon: Clock, color: 'text-amber-600', bg: 'bg-amber-50' },
+                    { label: 'Đã hoàn thành', value: events.filter(e => e.status === 'completed' || e.status === 'Đã kết thúc').length, icon: FileCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
                     { label: 'Yêu cầu vắng', value: '12', icon: UserPlus, color: 'text-sky-600', bg: 'bg-sky-50' },
                 ].map((stat, i) => (
                     <div key={i} className="card-premium p-6">
@@ -172,15 +172,15 @@ const EventManager = () => {
                                         </div>
                                     </td>
                                     <td className="py-6 px-8">
-                                        <span className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${event.type === 'mandatory' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'
+                                        <span className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${event.type === 'mandatory' || event.type === 'Bắt buộc' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700'
                                             }`}>
-                                            {event.type}
+                                            {event.type === 'mandatory' ? 'Bắt buộc' : event.type === 'optional' ? 'Tự nguyện' : event.type}
                                         </span>
                                     </td>
                                     <td className="py-6 px-8">
-                                        <span className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${event.status === 'upcoming' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'
+                                        <span className={`px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${event.status === 'upcoming' || event.status === 'Sắp diễn ra' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'
                                             }`}>
-                                            {event.status}
+                                            {event.status === 'upcoming' ? 'Sắp diễn ra' : event.status === 'completed' ? 'Đã kết thúc' : event.status}
                                         </span>
                                     </td>
                                     <td className="py-6 px-8 text-right">

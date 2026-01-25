@@ -17,11 +17,11 @@ import { api } from '../../utils/api';
 import { toast } from 'sonner';
 
 const StudentScanner = () => {
-    const [scanResult, setScanResult] = useState(null);
-    const [status, setStatus] = useState('idle'); // idle, scanned, success
-    const [scanMode, setScanMode] = useState('check-in'); // 'check-in' or 'check-out'
-    const [scannedStudent, setScannedStudent] = useState(null);
-    const scannerRef = useRef(null);
+    const [scanResult, setScanResult] = useState(null);      // Lưu kết quả sau khi giải mã QR (MSSV:EVENT_ID)
+    const [status, setStatus] = useState('idle');           // Trạng thái: idle (đang chờ), scanned (đã quét xong), success (thành công)
+    const [scanMode, setScanMode] = useState('check-in');   // Chế độ: 'check-in' (vào) hoặc 'check-out' (về)
+    const [scannedStudent, setScannedStudent] = useState(null); // Thông tin sinh viên vừa quét được
+    const scannerRef = useRef(null);                        // Tham chiếu đến bộ quét QR
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -50,10 +50,11 @@ const StudentScanner = () => {
         scannerRef.current = scanner;
     };
 
+    // --- NHẬN KẾT QUẢ KHI QUÉT THÀNH CÔNG ---
     async function onScanSuccess(decodedText) {
         if (status !== 'idle') return;
 
-        // Expected format: "STUDENT_ID:EVENT_ID"
+        // Định dạng QR mong đợi: "MSSV:MÃ_SỰ_KIỆN"
         const [studentId, eventId] = decodedText.split(':');
 
         if (!studentId || !eventId) {
@@ -64,18 +65,19 @@ const StudentScanner = () => {
         setScanResult(decodedText);
         setStatus('scanned');
 
+        // Tắt camera ngay sau khi quét được mã hợp lệ để xử lý tiếp
         if (scannerRef.current) {
             await scannerRef.current.clear();
         }
 
+        // Truy vấn thông tin sinh viên từ Database theo MSSV
         const student = await api.findUserByStudentId(studentId);
         if (student) {
             setScannedStudent(student);
         } else {
             toast.error('Không tìm thấy thông tin sinh viên!');
-            setScanResult(null);
-            setStatus('idle');
-            initScanner(); // Restart scanner if not found (optional UX choice)
+            handleReset(); // Quay lại trạng thái ban đầu nếu không tìm thấy
+            initScanner();
         }
     }
 

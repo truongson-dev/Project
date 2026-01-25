@@ -21,20 +21,27 @@ import { api } from '../../utils/api';
 import { exportToExcel } from '../../utils/exportUtils';
 import { toast } from 'sonner';
 
+/**
+ * TRANG BẢNG ĐIỂM DANH (AttendanceTable)
+ * Chức năng: Hiển thị danh sách tổng hợp sinh viên đã đăng ký hoặc điểm danh cho các sự kiện.
+ */
 const AttendanceTable = () => {
-    const [attendance, setAttendance] = useState([]);
-    const [events, setEvents] = useState([]);
-    const [selectedEventId, setSelectedEventId] = useState('all');
-    const [searchTerm, setSearchTerm] = useState('');
-    const [loading, setLoading] = useState(true);
-    const [users, setUsers] = useState({});
+    // --- KHAI BÁO CÁC BIẾN QUẢN LÝ DỮ LIỆU (STATE) ---
+    const [attendance, setAttendance] = useState([]);      // Lưu danh sách dữ liệu điểm danh cuối cùng
+    const [events, setEvents] = useState([]);              // Lưu danh sách các sự kiện để lọc
+    const [selectedEventId, setSelectedEventId] = useState('all'); // Lưu ID sự kiện đang được chọn
+    const [searchTerm, setSearchTerm] = useState('');      // Chuỗi tìm kiếm tên hoặc MSSV
+    const [loading, setLoading] = useState(true);          // Trạng thái đang tải từ Database
+    const [users, setUsers] = useState({});                // Bộ nhớ tạm lưu thông tin sinh viên theo UID
 
     useEffect(() => {
         loadData();
     }, []);
 
+    // --- HÀM TẢI DỮ LIỆU TỪ HỆ THỐNG ---
     const loadData = async () => {
         try {
+            // Lấy đồng thời thông tin: Điểm danh, Sự kiện, User, và Đơn đăng ký
             const [attData, eventData, usersData, regData] = await Promise.all([
                 api.getAttendance(),
                 api.getEvents(),
@@ -42,23 +49,23 @@ const AttendanceTable = () => {
                 api.getAllRegistrations()
             ]);
 
-            // Create user map for easy lookup
+            // Chuyển danh sách users thành một Map/Object để tìm thông tin theo UID cực nhanh
             const userMap = {};
             usersData.forEach(u => userMap[u.uid] = u);
             setUsers(userMap);
 
-            // Merge Attendance and Registrations
+            // --- QUÁ TRÌNH GỘP DỮ LIỆU ĐĂNG KÝ VÀ ĐIỂM DANH ---
             const mergedList = [];
-            const processed = new Set(); // Key: eventId_userId
+            const processed = new Set(); // Dùng để theo dõi những sinh viên đã được xử lý (tránh trùng)
 
-            // 1. Start with actual attendance
+            // 1. Thêm những sinh viên ĐÃ CÓ lịch sử điểm danh thực tế
             attData.forEach(att => {
                 const key = `${att.eventId}_${att.userId}`;
                 processed.add(key);
                 mergedList.push(att);
             });
 
-            // 2. Add registrations that haven't checked in yet
+            // 2. Thêm những người mới chỉ ĐĂNG KÝ (chưa đi điểm danh)
             regData.forEach(reg => {
                 const userId = reg.userId || reg.studentId;
                 const key = `${reg.eventId}_${userId}`;
@@ -66,7 +73,7 @@ const AttendanceTable = () => {
                     mergedList.push({
                         eventId: reg.eventId,
                         userId: userId,
-                        status: 'Registered',
+                        status: 'Đã đăng ký', // Trạng thái này hiện màu xanh dương trên bảng
                         score: 0,
                         checkIn: '',
                         checkOut: ''
@@ -75,7 +82,7 @@ const AttendanceTable = () => {
                 }
             });
 
-            // Filter out generic accounts or missing users
+            // LỌC DỮ LIỆU: Bỏ qua các sinh viên ảo hoặc không có dữ liệu thật
             const finalAttendance = mergedList.filter(row => {
                 const u = userMap[row.userId];
                 return u && u.name && u.name !== 'Sinh viên';
@@ -84,40 +91,43 @@ const AttendanceTable = () => {
             setAttendance(finalAttendance);
             setEvents(eventData);
         } catch (error) {
-            console.error("Error loading data:", error);
+            console.error("Lỗi khi tải dữ liệu:", error);
         } finally {
             setLoading(false);
         }
     };
 
+    // --- HÀM THỰC HIỆN ĐIỂM DANH NHANH ---
     const handleQuickStatus = async (eventId, uid, newStatus) => {
         try {
             const now = new Date();
+            // Lấy thời gian hiện tại chính xác
             const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
             const dateStr = now.toLocaleDateString('vi-VN');
             const fullTimeStr = `${dateStr}, ${timeStr}`;
 
             let updateData = {};
-            // Try to find event to get training points
             const event = events.find(e => e.id === eventId);
             const points = event?.trainingPoints || 10;
 
+            // Xử lý logic gán điểm và trạng thái theo tiếng Việt
             if (newStatus === 'Present') {
-                updateData = { status: 'Present', score: points, checkIn: fullTimeStr };
+                updateData = { status: 'Có mặt', score: points, checkIn: fullTimeStr };
             } else if (newStatus === 'Check-out') {
-                updateData = { checkOut: fullTimeStr };
+                updateData = { checkOut: fullTimeStr }; // Chỉ cập nhật giờ Ra về
             } else if (newStatus === 'Late') {
-                updateData = { status: 'Late', score: Math.floor(points * 0.7), checkIn: fullTimeStr };
+                updateData = { status: 'Đi muộn', score: Math.floor(points * 0.7), checkIn: fullTimeStr }; // Muộn thì trừ 30% điểm
             } else if (newStatus === 'Absent') {
-                updateData = { status: 'Absent', score: 0, checkIn: '', checkOut: '' };
+                updateData = { status: 'Vắng mặt', score: 0, checkIn: '', checkOut: '' };
             }
 
+            // Gửi cập nhật lên Database Firebase
             await api.markAttendance(eventId, uid, updateData);
-            toast.success(`Đã cập nhật: ${newStatus === 'Check-out' ? 'Ra về' : newStatus}`);
-            loadData();
+            toast.success(`Đã cập nhật: ${newStatus === 'Check-out' ? 'Ra về' : 'Thành công'}`);
+            loadData(); // Tải lại bảng ngay lập tức
         } catch (error) {
             console.error(error);
-            toast.error('Lỗi cập nhật');
+            toast.error('Lỗi khi cập nhật trạng thái');
         }
     };
 
@@ -131,13 +141,16 @@ const AttendanceTable = () => {
         exportToExcel(data, 'Danh_sach_diem_danh');
     };
 
+    // --- LOGIC LỌC TÌM KIẾM ---
     const filteredAttendance = attendance.filter(row => {
         const user = users[row.userId] || {};
         const userName = user.name || '';
         const studentId = user.studentId || '';
 
+        // Tìm sinh viên theo Tên hoặc theo Mã số sinh viên
         const matchesSearch = userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
             studentId.toLowerCase().includes(searchTerm.toLowerCase());
+        // Lọc theo sự kiện được chọn trong dropdown
         const matchesEvent = selectedEventId === 'all' || row.eventId === selectedEventId;
 
         return matchesSearch && matchesEvent;
@@ -219,7 +232,7 @@ const AttendanceTable = () => {
                                 <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Sinh viên</th>
                                 <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Khoa / Lớp</th>
                                 <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Thời gian vào</th>
-                                <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Check-in Method</th>
+                                <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Phương thức</th>
                                 <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Trạng thái</th>
                                 <th className="text-right py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Thao tác</th>
                             </tr>
@@ -265,9 +278,9 @@ const AttendanceTable = () => {
                                         </div>
                                     </td>
                                     <td className="py-5 px-8">
-                                        <span className={`px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${row.status === 'Present' || row.status === 'on-time' ? 'bg-emerald-100 text-emerald-700' :
-                                            row.status === 'Late' || row.status === 'late' ? 'bg-amber-100 text-amber-700' :
-                                                row.status === 'Registered' ? 'bg-indigo-100 text-indigo-700' : 'bg-red-100 text-red-700'
+                                        <span className={`px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${row.status === 'Có mặt' || row.status === 'Present' || row.status === 'on-time' ? 'bg-emerald-100 text-emerald-700' :
+                                            row.status === 'Đi muộn' || row.status === 'Late' || row.status === 'late' ? 'bg-amber-100 text-amber-700' :
+                                                row.status === 'Đã đăng ký' || row.status === 'Registered' ? 'bg-indigo-100 text-indigo-700' : 'bg-red-100 text-red-700'
                                             }`}>
                                             {row.status}
                                         </span>
