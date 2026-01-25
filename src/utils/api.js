@@ -46,14 +46,14 @@ export const api = {
     },
 
     // Registrations
-    getRegistrations: async (studentId) => {
+    getRegistrations: async (uid) => {
         try {
             const snapshot = await get(ref(rtdb, 'registrations'));
             if (snapshot.exists()) {
                 const data = snapshot.val();
                 return Object.keys(data)
                     .map(key => ({ id: key, ...data[key] }))
-                    .filter(item => item.studentId === studentId);
+                    .filter(item => item.studentId === uid);
             }
             return [];
         } catch (error) {
@@ -110,40 +110,52 @@ export const api = {
     getAttendance: async () => {
         try {
             const snapshot = await get(ref(rtdb, 'attendance'));
-            if (snapshot.exists()) {
-                const data = snapshot.val();
-                const list = [];
-                // data structure: eventId -> studentId -> { info }
-                Object.keys(data).forEach(eventId => {
-                    const eventAttendance = data[eventId];
-                    if (eventAttendance) {
-                        Object.keys(eventAttendance).forEach(studentId => {
-                            list.push({
-                                eventId,
-                                studentId,
-                                ...eventAttendance[studentId]
-                            });
-                        });
-                    }
+            if (!snapshot.exists()) return [];
+
+            const data = snapshot.val();
+            const list = [];
+
+            Object.entries(data).forEach(([eventId, students]) => {
+            if (!students) return;
+
+            Object.entries(students).forEach(([uid, item]) => {
+                list.push({
+                eventId,
+                uid,           // BẮT BUỘC phải có
+                status: item.status || "Absent",
+                score: item.score ?? 0,
+                checkIn: item.checkIn || "",
+                checkOut: item.checkOut || ""
                 });
-                return list;
-            }
-            return [];
-        } catch (error) {
-            console.error("Error fetching attendance:", error);
+            });
+            });
+
+            return list;
+        } catch (e) {
+            console.error(e);
             return [];
         }
+        },
+
+    getUsers: async () => {
+    const snap = await get(ref(rtdb, 'users'));
+    if (!snap.exists()) return [];
+    return Object.keys(snap.val());
     },
-    checkIn: async (studentId, eventId) => {
-        const timestamp = new Date().toLocaleString('en-GB');
-        const attRef = ref(rtdb, `attendance/${eventId}/${studentId}`);
-        await set(attRef, {
-            checkIn: timestamp,
-            status: 'on-time', // Logic can be improved to compare with event time
+    checkIn: async (uid, eventId) => {
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+        const attRef = ref(rtdb, `attendance/${eventId}/${uid}`);
+        await update(attRef, {
+            checkIn: timeStr,
+            status: 'Present',
             score: 10
         });
+
         return { success: true };
-    },
+        },
+
 
     // User Helpers
     getAllUsers: async () => {

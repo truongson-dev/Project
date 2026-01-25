@@ -1,86 +1,8 @@
 {
-  "attendance": {
-    "-Ojdx28jGEbPDlHVaOH6": {
-      "SV004": {
-        "checkIn": "2026-01-24T05:12:03.595Z",
-        "score": 10,
-        "status": "on-time",
-        "studentId": "SV004"
-      },
-      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
-        "checkIn": "2026-01-24T05:12:03.595Z",
-        "score": 10,
-        "status": "on-time",
-        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
-      }
-    },
-    "event02": {
-      "SV004": {
-        "checkIn": "2026-01-24T05:12:03.595Z",
-        "score": 10,
-        "status": "on-time",
-        "studentId": "SV004"
-      },
-      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
-        "checkIn": "2026-01-24T05:12:03.595Z",
-        "score": 10,
-        "status": "on-time",
-        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
-      }
-    },
-    "event04": {
-      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
-        "checkIn": "2026-01-24T05:12:03.595Z",
-        "score": 10,
-        "status": "on-time",
-        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
-      }
-    },
-    "evt_seed_01": {
-      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
-        "checkIn": "2025-12-01, 07:55",
-        "score": 10,
-        "status": "on-time",
-        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
-      }
-    },
-    "evt_seed_02": {
-      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
-        "checkIn": "2025-12-15, 14:15",
-        "score": 8,
-        "status": "late",
-        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
-      }
-    },
-    "evt_seed_03": {
-      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
-        "checkIn": "2026-01-05, 08:50",
-        "score": 30,
-        "status": "on-time",
-        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
-      }
-    },
-    "evt_seed_05": {
-      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
-        "checkIn": "2026-01-20, 07:58",
-        "score": 50,
-        "status": "on-time",
-        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
-      }
-    },
-    "evt_seed_06": {
-      "aNGbE78TcmPzYDUANrMqfXLp82K2": {
-        "checkIn": "2026-01-24T05:12:03.595Z",
-        "score": 10,
-        "status": "on-time",
-        "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2"
-      }
-    }
-  },
   "events": {
     "-Ojdx28jGEbPDlHVaOH6": {
       "createdAt": "2026-01-23T08:24:13.711Z",
-      "description": "",
+      "description": "Hú hú",
       "endTime": "2026-01-23T17:00",
       "id": "-Ojdx28jGEbPDlHVaOH6",
       "location": "Hội trường",
@@ -237,93 +159,293 @@
     }
   },
   "registrations": {
-    "-OjdxC2e8hu6Zt_koWql": {
+    "-OjnGlij0Y1rsJF8Jrj8": {
       "eventId": "-Ojdx28jGEbPDlHVaOH6",
-      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
-      "registeredAt": "2026-01-23T08:24:54.282Z",
+      "eventTitle": "Giao lưu văn hóa DNC - KOREATECH",
+      "registeredAt": "2026-01-25T03:52:31.951Z",
       "status": "registered",
-      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
-      "studentName": "SV 4"
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
     },
-    "-OjdxC97oFhqwjZzVlLZ": {
-      "eventId": "-Ojdx28jGEbPDlHVaOH6",
-      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
-      "registeredAt": "2026-01-23T08:24:54.696Z",
+    "-OjnGlxhQygiejscaHZJ": {
+      "eventId": "event01",
+      "eventTitle": "Workshop React Cơ Bản 1",
+      "registeredAt": "2026-01-25T03:52:32.909Z",
       "status": "registered",
-      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
-      "studentName": "SV 4"
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
     },
-    "-OjdxEda9qppypeMtDkw": {
-      "eventId": "-Ojdx28jGEbPDlHVaOH6",
-      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
-      "registeredAt": "2026-01-23T08:25:04.899Z",
-      "status": "registered",
-      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
-      "studentName": "SV 4"
-    },
-    "-OjdxLsl8hU3kJeuIz6r": {
-      "eventId": "-Ojdx28jGEbPDlHVaOH6",
-      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
-      "registeredAt": "2026-01-23T08:26:38.680Z",
-      "status": "registered",
-      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
-      "studentName": "SV 4"
-    },
-    "-OjdxLz-BOI5RH7urnKh": {
-      "eventId": "-Ojdx28jGEbPDlHVaOH6",
-      "eventTitle": "Giao lưu văn hóa Việt - Hàn",
-      "registeredAt": "2026-01-23T08:26:39.079Z",
-      "status": "registered",
-      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
-      "studentName": "SV 4"
-    },
-    "-OjdyBCTmpT8G2McgNNH": {
+    "-OjnGmY5vBu7SqktXEvq": {
       "eventId": "event02",
       "eventTitle": "Seminar AI & Machine Learning",
-      "registeredAt": "2026-01-23T08:30:17.089Z",
+      "registeredAt": "2026-01-25T03:52:35.302Z",
       "status": "registered",
-      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
-      "studentName": "SV 4"
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
     },
-    "-Oje0f0B8IX20neETilz": {
+    "-OjnGmpDkQFm6BmRxpOW": {
+      "eventId": "event03",
+      "eventTitle": "Cuộc thi Hackathon 2025",
+      "registeredAt": "2026-01-25T03:52:36.462Z",
+      "status": "registered",
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
+    },
+    "-OjnGmyyfwcRAdTiNA_z": {
       "eventId": "event04",
       "eventTitle": "Talkshow: Kỹ năng CV & Phỏng vấn",
-      "registeredAt": "2026-01-23T08:44:25.563Z",
+      "registeredAt": "2026-01-25T03:52:37.086Z",
       "status": "registered",
-      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
-      "studentName": "SV 4"
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
     },
-    "-OjfWQCKtHaZrQcO-mr5": {
-      "eventId": "-Ojdx28jGEbPDlHVaOH6",
-      "eventTitle": "Giao lưu văn hóa DNC - KOREATECH",
-      "registeredAt": "2026-01-23T15:43:50.873Z",
+    "-OjnGnE_k8RJyeX95bRY": {
+      "eventId": "event05",
+      "eventTitle": "Ngày hội việc làm IT Job Fair",
+      "registeredAt": "2026-01-25T03:52:38.149Z",
       "status": "registered",
-      "studentId": "SV004",
-      "studentName": "SV 4"
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
     },
-    "-OjiAOLqHH_d5ZpJb_-U": {
-      "eventId": "-Ojdx28jGEbPDlHVaOH6",
-      "eventTitle": "Giao lưu văn hóa DNC - KOREATECH",
-      "registeredAt": "2026-01-24T04:06:29.776Z",
+    "-OjnGndKNKk1hCQM861J": {
+      "eventId": "evt_seed_01",
+      "eventTitle": "Workshop React Basics",
+      "registeredAt": "2026-01-25T03:52:39.797Z",
       "status": "registered",
-      "studentId": "SV004",
-      "studentName": "SV 4"
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
     },
-    "-OjiAP1RRvaY4QJPi3ke": {
-      "eventId": "event02",
-      "eventTitle": "Seminar AI & Machine Learning",
-      "registeredAt": "2026-01-24T04:06:32.566Z",
+    "-OjnGo94VAumwZz_X3Nc": {
+      "eventId": "evt_seed_02",
+      "eventTitle": "Seminar AI Technology",
+      "registeredAt": "2026-01-25T03:52:41.893Z",
       "status": "registered",
-      "studentId": "SV004",
-      "studentName": "SV 4"
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
     },
-    "reg_aNGbE78TcmPzYDUANrMqfXLp82K2_06": {
+    "-OjnGoNxqXF2TVic7LbL": {
+      "eventId": "evt_seed_03",
+      "eventTitle": "Career Talk 2025",
+      "registeredAt": "2026-01-25T03:52:42.845Z",
+      "status": "registered",
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
+    },
+    "-OjnGoixnFKnkxiFi-oa": {
+      "eventId": "evt_seed_04",
+      "eventTitle": "Hackathon Kickoff",
+      "registeredAt": "2026-01-25T03:52:44.253Z",
+      "status": "registered",
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
+    },
+    "-OjnGox4z_3QXCzSYFlK": {
+      "eventId": "evt_seed_05",
+      "eventTitle": "Examination Rules",
+      "registeredAt": "2026-01-25T03:52:45.157Z",
+      "status": "registered",
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
+    },
+    "-OjnGpA4CqLbexqp8ErT": {
       "eventId": "evt_seed_06",
       "eventTitle": "Upcoming Java Workshop",
-      "registeredAt": "2026-01-23T09:10:31.351Z",
+      "registeredAt": "2026-01-25T03:52:46.053Z",
+      "status": "registered",
+      "studentId": "uQSNgGA3R4ObIVY9NXn7FBMisoW2",
+      "studentName": "SV 5"
+    },
+    "-OjnGsw_ZHNhvWrNFbd9": {
+      "eventId": "-Ojdx28jGEbPDlHVaOH6",
+      "eventTitle": "Giao lưu văn hóa DNC - KOREATECH",
+      "registeredAt": "2026-01-25T03:53:01.510Z",
       "status": "registered",
       "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
       "studentName": "SV 4"
+    },
+    "-OjnGt9hFWwQCuaepRJ4": {
+      "eventId": "event01",
+      "eventTitle": "Workshop React Cơ Bản 1",
+      "registeredAt": "2026-01-25T03:53:02.413Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGtNLsH_oMwuRmYfH": {
+      "eventId": "event02",
+      "eventTitle": "Seminar AI & Machine Learning",
+      "registeredAt": "2026-01-25T03:53:03.286Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGtfKfq0b8beF_HT_": {
+      "eventId": "event03",
+      "eventTitle": "Cuộc thi Hackathon 2025",
+      "registeredAt": "2026-01-25T03:53:04.501Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGtrhT3jtx8wGuyZJ": {
+      "eventId": "event04",
+      "eventTitle": "Talkshow: Kỹ năng CV & Phỏng vấn",
+      "registeredAt": "2026-01-25T03:53:05.293Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGu35nHgJJghotN8o": {
+      "eventId": "event05",
+      "eventTitle": "Ngày hội việc làm IT Job Fair",
+      "registeredAt": "2026-01-25T03:53:06.086Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGuUCXkM0sAEVAULo": {
+      "eventId": "evt_seed_01",
+      "eventTitle": "Workshop React Basics",
+      "registeredAt": "2026-01-25T03:53:07.821Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGuf4sPPQfEqf8R7W": {
+      "eventId": "evt_seed_02",
+      "eventTitle": "Seminar AI Technology",
+      "registeredAt": "2026-01-25T03:53:08.581Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGurKHEG7Mt91Q5SF": {
+      "eventId": "evt_seed_03",
+      "eventTitle": "Career Talk 2025",
+      "registeredAt": "2026-01-25T03:53:09.365Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGvIScCOiTAfuqWSK": {
+      "eventId": "evt_seed_04",
+      "eventTitle": "Hackathon Kickoff",
+      "registeredAt": "2026-01-25T03:53:11.165Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGvYhB3cCtMM98wHs": {
+      "eventId": "evt_seed_05",
+      "eventTitle": "Examination Rules",
+      "registeredAt": "2026-01-25T03:53:12.205Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGvjxc1TRVmOdtgpK": {
+      "eventId": "evt_seed_06",
+      "eventTitle": "Upcoming Java Workshop",
+      "registeredAt": "2026-01-25T03:53:12.989Z",
+      "status": "registered",
+      "studentId": "aNGbE78TcmPzYDUANrMqfXLp82K2",
+      "studentName": "SV 4"
+    },
+    "-OjnGy35hwIATM6aVNyh": {
+      "eventId": "-Ojdx28jGEbPDlHVaOH6",
+      "eventTitle": "Giao lưu văn hóa DNC - KOREATECH",
+      "registeredAt": "2026-01-25T03:53:22.470Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnGyF5CUbN6ga_CrXe": {
+      "eventId": "event01",
+      "eventTitle": "Workshop React Cơ Bản 1",
+      "registeredAt": "2026-01-25T03:53:23.238Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnGyShqPN8M3754uzJ": {
+      "eventId": "event02",
+      "eventTitle": "Seminar AI & Machine Learning",
+      "registeredAt": "2026-01-25T03:53:24.109Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnGysqEXAMb3srhCzO": {
+      "eventId": "event03",
+      "eventTitle": "Cuộc thi Hackathon 2025",
+      "registeredAt": "2026-01-25T03:53:25.846Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnGz3xW231nhCTkelD": {
+      "eventId": "event04",
+      "eventTitle": "Talkshow: Kỹ năng CV & Phỏng vấn",
+      "registeredAt": "2026-01-25T03:53:26.621Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnGzDSegKaf75bG5RO": {
+      "eventId": "event05",
+      "eventTitle": "Ngày hội việc làm IT Job Fair",
+      "registeredAt": "2026-01-25T03:53:27.229Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnGzfT-ALMmvXKUAT1": {
+      "eventId": "evt_seed_01",
+      "eventTitle": "Workshop React Basics",
+      "registeredAt": "2026-01-25T03:53:29.086Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnGzryNsuASzNBobMm": {
+      "eventId": "evt_seed_02",
+      "eventTitle": "Seminar AI Technology",
+      "registeredAt": "2026-01-25T03:53:29.887Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnH-4iKb46cCID-Gzf": {
+      "eventId": "evt_seed_03",
+      "eventTitle": "Career Talk 2025",
+      "registeredAt": "2026-01-25T03:53:30.766Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnH-QyN7KI7sVKTz0-": {
+      "eventId": "evt_seed_04",
+      "eventTitle": "Hackathon Kickoff",
+      "registeredAt": "2026-01-25T03:53:32.190Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnH-dDem3h61Bmbj3C": {
+      "eventId": "evt_seed_05",
+      "eventTitle": "Examination Rules",
+      "registeredAt": "2026-01-25T03:53:33.038Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
+    },
+    "-OjnH-tzpJb_GzsKjORM": {
+      "eventId": "evt_seed_06",
+      "eventTitle": "Upcoming Java Workshop",
+      "registeredAt": "2026-01-25T03:53:34.111Z",
+      "status": "registered",
+      "studentId": "pkn0c1mRb5XHWrC1DLWb1EGkRhQ2",
+      "studentName": "SV 2"
     }
   },
   "users": {

@@ -1,4 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../../auth/AuthContext';
+import { api } from '../../utils/api';
+
 import {
     BarChart,
     Bar,
@@ -25,23 +28,92 @@ import {
     Download
 } from 'lucide-react';
 
-const data = [
-    { name: 'T1', score: 65, avg: 70 },
-    { name: 'T2', score: 85, avg: 72 },
-    { name: 'T3', score: 78, avg: 75 },
-    { name: 'T4', score: 90, avg: 78 },
-    { name: 'T5', score: 95, avg: 80 },
-    { name: 'T6', score: 88, avg: 82 },
-];
 
-const pieData = [
-    { name: 'Đúng giờ', value: 72, color: '#4f46e5' },
-    { name: 'Đi trễ', value: 18, color: '#f59e0b' },
-    { name: 'Vắng có phép', value: 7, color: '#10b981' },
-    { name: 'Vắng không phép', value: 3, color: '#ef4444' },
-];
 
 const Analytics = () => {
+  const [chartData, setChartData] = useState([]);
+  const [pieData, setPieData] = useState([]);
+  const [kpi, setKpi] = useState({
+    avgAttendance: 0,
+    totalStudents: 0,
+    totalEvents: 0,
+    });
+
+  const { user } = useAuth();        // nếu đang dùng user
+  // import api nếu chưa có
+
+    useEffect(() => {
+    const load = async () => {
+        try {
+        const [events, attendance] = await Promise.all([
+            api.getEvents(),
+            api.getAttendance()
+        ]);
+
+        if (!user) return;
+
+        const myAttendance = user.role === 'admin'
+        ? attendance
+        : attendance.filter(a => a.uid === user.uid);
+
+        const onTime = myAttendance.filter(a => a.status === 'Present').length;
+        const late = myAttendance.filter(a => a.status === 'Late').length;
+
+        const totalEvents = events.filter(e => e.status === 'completed').length;
+
+        const attendedEventIds = new Set(myAttendance.map(a => a.eventId));
+        const absent = Math.max(0, totalEvents - attendedEventIds.size);
+
+        const total = onTime + late + absent || 1;
+        const avgAttendance = Math.round(onTime / total * 100);
+        const users = await api.getUsers();
+        const totalStudents = users.length;
+
+        setKpi({
+            avgAttendance,
+            totalStudents,
+            totalEvents
+        });
+
+        const trends = myAttendance.slice(-8).map((a, index) => ({
+        name: a.checkIn
+            ? new Date(a.checkIn).toLocaleDateString("vi-VN")
+            : `Lần ${index + 1}`,
+        score: Number(a.score) || (a.status === "Present" ? 100 : a.status === "Late" ? 70 : 0),
+        avg: 75
+        }));
+        const chartData = Object.values(
+        myAttendance.reduce((acc, cur) => {
+            if (!acc[cur.eventId]) {
+            acc[cur.eventId] = { name: cur.eventId, score: 0, count: 0 };
+            }
+            acc[cur.eventId].score += cur.score;
+            acc[cur.eventId].count += 1;
+            return acc;
+        }, {})
+        ).map(e => ({
+        name: e.name,
+        score: Math.round(e.score / e.count),
+        avg: 85 // hoặc số cố định nếu bạn chưa có dữ liệu năm trước
+        }));
+
+        setChartData(chartData.length ? chartData : [{ name: "No data", score: 0, avg: 0 }]);
+        console.log("chartData:", chartData);
+
+        setPieData([
+            { name: 'Đúng giờ', value: Math.round(onTime / total * 100), color: '#4f46e5' },
+            { name: 'Đi trễ', value: Math.round(late / total * 100), color: '#f59e0b' },
+            { name: 'Vắng', value: Math.round(absent / total * 100), color: '#ef4444' },
+        ]);
+        } catch (e) {
+        console.error(e);
+        }
+    };
+
+    load();
+    }, [user]);
+
+
     return (
         <div className="space-y-10 animate-fade-up">
             {/* Header */}
@@ -66,9 +138,9 @@ const Analytics = () => {
             {/* High-level KPIs */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                 {[
-                    { label: 'Tỉ lệ chuyên cần trung bình', value: '88.4%', trend: '+4.2%', icon: TrendingUp, color: 'text-indigo-600', bg: 'bg-indigo-50' },
-                    { label: 'Tổng số sinh viên', value: '2,450', trend: 'Ổn định', icon: Users, color: 'text-sky-600', bg: 'bg-sky-50' },
-                    { label: 'Số sự kiện đã tổ chức', value: '124', trend: '+12 mới', icon: Calendar, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+                    { label: 'Tỉ lệ chuyên cần trung bình', value: kpi.avgAttendance, trend: '+4.2%', icon: TrendingUp, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+                    { label: 'Tổng số sinh viên', value: kpi.totalStudents, trend: 'Ổn định', icon: Users, color: 'text-sky-600', bg: 'bg-sky-50' },
+                    { label: 'Số sự kiện đã tổ chức', value: kpi.totalEvents, trend: '+12 mới', icon: Calendar, color: 'text-emerald-600', bg: 'bg-emerald-50' },
                     { label: 'Mục tiêu hoàn thành', value: '92%', trend: 'Vượt 2%', icon: Target, color: 'text-amber-600', bg: 'bg-amber-50' },
                 ].map((kpi, i) => (
                     <div key={i} className="card-premium p-6">
@@ -105,7 +177,7 @@ const Analytics = () => {
                     </div>
                     <div className="h-[360px] w-full">
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={data}>
+                            <AreaChart data={chartData}>
                                 <defs>
                                     <linearGradient id="colorReal" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.1} />

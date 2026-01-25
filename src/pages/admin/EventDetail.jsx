@@ -73,7 +73,10 @@ const AdminEventDetail = () => {
             const allUsers = await api.getAllUsers();
             const uMap = {};
             allUsers.forEach(u => {
-                uMap[u.uid] = u;
+                if (u.uid) {
+                    uMap[u.uid] = u;
+                }
+
             });
             setUsersMap(uMap);
 
@@ -91,7 +94,15 @@ const AdminEventDetail = () => {
 
             // From Registrations
             eventRegs.forEach(reg => {
-                const uid = reg.userId;
+                let uid = reg.studentId;
+
+                // fallback nếu studentId là MSSV (SV004) chứ không phải UID
+                if (!uMap[uid]) {
+                    const found = Object.values(uMap).find(u => u.studentId === reg.studentId);
+                    uid = found?.uid;
+                }
+                if (!uid) return;
+                if (processedUids.has(uid)) return; // chặn trùng
                 processedUids.add(uid);
                 const userInfo = uMap[uid] || { name: 'Unknown', studentId: 'N/A', email: '' };
                 const attRecord = attendanceData[uid];
@@ -99,7 +110,7 @@ const AdminEventDetail = () => {
                 mergedList.push({
                     uid: uid,
                     id: userInfo.studentId || 'N/A',
-                    name: userInfo.name || 'Unknown',
+                    name: attRecord?.name || userInfo.name || 'Unknown',
                     email: userInfo.email || '',
                     checkIn: attRecord?.checkIn || '',
                     checkOut: attRecord?.checkOut || '',
@@ -138,34 +149,38 @@ const AdminEventDetail = () => {
 
     // --- Admin Actions ---
 
-    const handleQuickStatus = async (uid, newStatus) => {
-        try {
-            const now = new Date();
-            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+const handleQuickStatus = async (uid, newStatus) => {
+    try {
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-            let updateData = { status: newStatus };
-            const points = event.trainingPoints || 5;
+        const student = attendanceList.find(s => s.uid === uid);
 
-            if (newStatus === 'Present') {
-                updateData.score = points;
-                updateData.checkIn = timeStr;
-            } else if (newStatus === 'Late') {
-                updateData.score = Math.floor(points * 0.8);
-                updateData.checkIn = timeStr;
-            } else if (newStatus === 'Absent') {
-                updateData.score = 0;
-                updateData.checkIn = '';
-                updateData.checkOut = '';
-            }
+        let updateData = {
+            status: newStatus,
+            name: student?.name || 'Unknown'
+        };
 
-            setAttendanceList(prev => prev.map(s => s.uid === uid ? { ...s, ...updateData } : s));
-            await update(ref(rtdb, `attendance/${eventId}/${uid}`), updateData);
-
-            if (newStatus === 'Present') toast.success('Đã điểm danh: Có mặt');
-        } catch (error) {
-            toast.error('Lỗi cập nhật');
+        if (newStatus === 'Present') {
+            updateData.score = 10;
+            updateData.checkIn = timeStr;
+        } else if (newStatus === 'Late') {
+            updateData.score = 8;
+            updateData.checkIn = timeStr;
+        } else {
+            updateData.score = 0;
+            updateData.checkIn = '';
+            updateData.checkOut = '';
         }
-    };
+
+        await update(ref(rtdb, `attendance/${eventId}/${uid}`), updateData);
+        await loadData();
+        toast.success("Đã điểm danh")
+    } catch (error) {
+        toast.error('Lỗi cập nhật');
+    }
+};
+
 
     const handleAutoCalculate = async () => {
         if (!window.confirm('Tự động tính điểm cho tất cả sinh viên?')) return;
@@ -177,10 +192,12 @@ const AdminEventDetail = () => {
                 let status = student.status;
                 let score = student.score;
 
-                if (student.checkIn && (status === 'Registered' || !status)) status = 'Present';
+                if (student.checkIn && (status === 'Registered' || !status)) {
+                    status = 'Present';
+                }
 
-                if (status === 'Present') score = points;
-                else if (status === 'Late') score = Math.floor(points * 0.8);
+                if (status === 'Present') score = 10;
+                else if (status === 'Late') score = 8;
                 else { status = 'Absent'; score = 0; }
 
                 updates[`attendance/${eventId}/${student.uid}/status`] = status;
@@ -217,7 +234,10 @@ const AdminEventDetail = () => {
     const handleQuickCheckInInput = async (e) => {
         if (e.key === 'Enter' && quickId) {
             const inputId = quickId.toUpperCase().trim();
-            const student = attendanceList.find(s => s.id === inputId);
+            const student = attendanceList.find(
+                s => s.studentId === inputId || s.id === inputId
+                );
+
             if (student) {
                 await handleQuickStatus(student.uid, 'Present');
                 setQuickId('');

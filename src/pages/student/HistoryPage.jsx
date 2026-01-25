@@ -48,12 +48,13 @@ const HistoryPage = () => {
         const event = events[eventId];
 
         result.push({
-            id: eventId,
-            eventName: event?.title || "Không rõ",
-            location: event?.location || "",
-            checkIn: record.checkIn,
-            score: record.score,
-            status: record.status
+        id: eventId,
+        eventName: event?.name || "Không rõ",
+        location: event?.location || "",
+        checkIn: record.checkIn || "",
+        checkOut: record.checkOut || "",
+        score: record.score || 0,
+        status: record.status || "Absent"
         });
         }
 
@@ -68,27 +69,15 @@ const HistoryPage = () => {
 
 
 
-    const formatDate = (timestamp) => {
-        if (!timestamp) return { date: '--/--', time: '--:--' };
-
-        let dateObj;
-        // Handle Firestore Timestamp (has seconds and nanoseconds)
-        if (timestamp.seconds) {
-            dateObj = new Date(timestamp.seconds * 1000);
-        } else if (typeof timestamp === 'string') {
-            dateObj = new Date(timestamp);
-        } else {
-            dateObj = timestamp; // Assuming it's already a JS Date
-        }
-
-        // Check if date is valid
-        if (isNaN(dateObj.getTime())) return { date: '--/--', time: '--:--' };
+    const formatDate = (time) => {
+        if (!time) return { date: '--/--', time: '--:--' };
 
         return {
-            date: dateObj.toLocaleDateString('vi-VN'),
-            time: dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+            date: new Date().toLocaleDateString('vi-VN'),
+            time: time
         };
-    };
+        };
+
 
     return (
         <div className="space-y-8 animate-fade-up">
@@ -182,10 +171,10 @@ const HistoryPage = () => {
                                             <span className="text-sm font-black text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-xl">{row.score || 0}%</span>
                                         </td>
                                         <td className="py-5 px-8">
-                                            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${row.status === 'late' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                                            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${row.status === 'Late' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
                                                 }`}>
-                                                <div className={`w-1.5 h-1.5 rounded-full ${row.status === 'late' ? 'bg-amber-500' : 'bg-emerald-500'}`}></div>
-                                                {row.status === 'late' ? 'ĐI MUỘN' : 'ĐÚNG GIỜ'}
+                                                <div className={`w-1.5 h-1.5 rounded-full ${row.status === 'Late' ? 'bg-amber-500' : 'bg-emerald-500'}`}></div>
+                                                {row.status === 'Late' ? 'ĐI MUỘN' : 'ĐÚNG GIỜ'}
                                             </div>
                                         </td>
                                         <td className="py-5 px-8 text-right">

@@ -52,37 +52,43 @@ const loadEventDetails = async () => {
 
     setEvent(foundEvent);
 
-    // LẤY ATTENDANCE TỪ REALTIME DB
+    // load users trước
+    const usersSnap = await get(ref(rtdb, 'users'));
+    const usersMap = usersSnap.exists() ? usersSnap.val() : {};
+
+    // load attendance
     const snap = await get(ref(rtdb, `attendance/${eventId}`));
 
     if (snap.exists()) {
       const data = snap.val();
 
-const list = Object.values(data).map(item => ({
-  id: item.studentId,
-  name: "SV 4", // hoặc join thêm từ registrations nếu muốn chuẩn
-  checkIn: item.checkIn || "-",
-  checkOut: "-",
-  status:
-    item.status === "on-time" ? "Present"
-    : item.status === "late" ? "Late"
-    : "Absent",
-  score: item.score ?? 0
-}));
+      const list = Object.entries(data).map(([uid, item]) => {
+        const user = usersMap[uid];
 
-setAttendanceList(list);
+        return {
+          uid,
+          id: user?.studentId || "N/A",
+          name: user?.name || "Unknown",
+          checkIn: item.checkIn || "-",
+          checkOut: item.checkOut || "-",
+          status: item.status || "Absent",
+          score: item.score ?? 0
+        };
+      });
 
+      setAttendanceList(list);
     } else {
       setAttendanceList([]);
     }
 
   } catch (err) {
-    console.error(err);
+    console.error("LOAD ERROR:", err);
     toast.error("Lỗi tải dữ liệu");
   } finally {
     setLoading(false);
   }
 };
+
 
 
 
@@ -120,10 +126,15 @@ setAttendanceList(list);
 
     // Filter and search
     const filteredAttendance = attendanceList.filter(student => {
-        const matchesSearch = student.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            student.id.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchesStatus = statusFilter === 'all' || student.status === statusFilter;
-        return matchesSearch && matchesStatus;
+    const matchesSearch =
+        (student.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (student.id || "").toLowerCase().includes(searchTerm.toLowerCase());
+
+    const matchesStatus =
+        statusFilter === 'all' ||
+        student.status.toLowerCase() === statusFilter.toLowerCase();
+
+    return matchesSearch && matchesStatus;
     });
 
     // Pagination
