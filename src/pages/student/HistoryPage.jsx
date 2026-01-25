@@ -30,75 +30,47 @@ const HistoryPage = () => {
     }, [user]);
 
     const loadHistory = async () => {
-        try {
-            const attendanceSnap = await get(ref(rtdb, "attendance"));
-            const eventsSnap = await get(ref(rtdb, "events"));
+    try {
+        const attendanceSnap = await get(ref(rtdb, "attendance"));
+        const eventsSnap = await get(ref(rtdb, "events"));
 
-            const attendance = attendanceSnap.val();
-            const events = eventsSnap.val();
+        const attendance = attendanceSnap.val();
+        const events = eventsSnap.val();
 
-            const uid = user.uid;
+        const uid = user.uid;
 
-            const result = [];
+        const result = [];
 
-            for (const eventId in attendance) {
-                const record = attendance[eventId][uid];
-                if (!record) continue;
+        for (const eventId in attendance) {
+        const record = attendance[eventId][uid];
+        if (!record) continue;
 
-                const event = events[eventId];
+        const event = events[eventId];
 
-                result.push({
-                    id: eventId,
-                    eventName: event?.title || "Không rõ",
-                    location: event?.location || "",
-                    checkIn: record.checkIn,
-                    score: record.score,
-                    status: record.status
-                });
-            }
-
-            setHistory(result);
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setLoading(false);
+        result.push({
+        id: eventId,
+        eventName: event?.name || "Không rõ",
+        location: event?.location || "",
+        checkIn: record.checkIn || "",
+        checkOut: record.checkOut || "",
+        score: record.score || 0,
+        status: record.status || "Absent"
+        });
         }
     };
 
 
 
 
-    const formatDate = (timestamp) => {
-        if (!timestamp) return { date: '--/--', time: '--:--' };
-
-        let dateObj;
-        if (timestamp.seconds) {
-            dateObj = new Date(timestamp.seconds * 1000);
-        } else if (typeof timestamp === 'string') {
-            // Handle DD/MM/YYYY format if present
-            if (timestamp.includes('/')) {
-                const parts = timestamp.split(/[\s,]+/);
-                const dateParts = parts[0].split('/');
-                if (dateParts.length === 3) {
-                    // Try to construct YYYY-MM-DD
-                    const isoStr = `${dateParts[2]}-${dateParts[1]}-${dateParts[0]}T${parts[1] || '00:00'}`;
-                    dateObj = new Date(isoStr);
-                }
-            }
-            if (!dateObj || isNaN(dateObj.getTime())) {
-                dateObj = new Date(timestamp);
-            }
-        } else {
-            dateObj = timestamp;
-        }
-
-        if (isNaN(dateObj.getTime())) return { date: '--/--', time: '--:--' };
+    const formatDate = (time) => {
+        if (!time) return { date: '--/--', time: '--:--' };
 
         return {
-            date: dateObj.toLocaleDateString('vi-VN'),
-            time: dateObj.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+            date: new Date().toLocaleDateString('vi-VN'),
+            time: time
         };
-    };
+        };
+
 
     return (
         <div className="space-y-8 animate-fade-up">
@@ -192,10 +164,10 @@ const HistoryPage = () => {
                                             <span className="text-sm font-black text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-xl">{row.score || 0}%</span>
                                         </td>
                                         <td className="py-5 px-8">
-                                            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${row.status === 'late' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
+                                            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${row.status === 'Late' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
                                                 }`}>
-                                                <div className={`w-1.5 h-1.5 rounded-full ${row.status === 'late' ? 'bg-amber-500' : 'bg-emerald-500'}`}></div>
-                                                {row.status === 'late' ? 'ĐI MUỘN' : 'ĐÚNG GIỜ'}
+                                                <div className={`w-1.5 h-1.5 rounded-full ${row.status === 'Late' ? 'bg-amber-500' : 'bg-emerald-500'}`}></div>
+                                                {row.status === 'Late' ? 'ĐI MUỘN' : 'ĐÚNG GIỜ'}
                                             </div>
                                         </td>
                                         <td className="py-5 px-8 text-right">

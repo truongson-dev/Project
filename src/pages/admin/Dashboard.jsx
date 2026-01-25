@@ -71,11 +71,12 @@ const AdminDashboard = () => {
         const activities = attendanceData
             .map(a => ({
                 ...a,
-                studentInfo: userMap[a.studentId] || { name: 'Unknown', avatar: '' },
+                studentInfo: userMap[a.uid] || { name: 'Unknown', avatar: '' },
                 eventInfo: eventsData.find(e => e.id === a.eventId) || { title: 'Unknown Event' }
             }))
             .slice(-5)
             .reverse();
+
 
         setRecentActivities(activities);
 

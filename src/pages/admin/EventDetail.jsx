@@ -68,19 +68,39 @@ const AdminEventDetail = () => {
 
             const allUsers = await api.getAllUsers();
             const uMap = {};
-            allUsers.forEach(u => uMap[u.uid] = u);
+            allUsers.forEach(u => {
+                if (u.uid) {
+                    uMap[u.uid] = u;
+                }
+
+            });
             setUsersMap(uMap);
 
             const attSnap = await get(ref(rtdb, `attendance/${eventId}`));
             const attendanceData = attSnap.exists() ? attSnap.val() : {};
 
-            const mergedList = Object.keys(attendanceData).map(uid => {
+            // 4. Merge Data
+            const mergedList = [];
+            const processedUids = new Set();
+
+            // From Registrations
+            eventRegs.forEach(reg => {
+                let uid = reg.studentId;
+
+                // fallback nếu studentId là MSSV (SV004) chứ không phải UID
+                if (!uMap[uid]) {
+                    const found = Object.values(uMap).find(u => u.studentId === reg.studentId);
+                    uid = found?.uid;
+                }
+                if (!uid) return;
+                if (processedUids.has(uid)) return; // chặn trùng
+                processedUids.add(uid);
                 const userInfo = uMap[uid] || { name: 'Unknown', studentId: 'N/A', email: '' };
                 const attRecord = attendanceData[uid];
                 return {
                     uid: uid,
                     id: userInfo.studentId || 'N/A',
-                    name: userInfo.name || 'Unknown',
+                    name: attRecord?.name || userInfo.name || 'Unknown',
                     email: userInfo.email || '',
                     checkIn: attRecord?.checkIn || '',
                     checkOut: attRecord?.checkOut || '',
@@ -98,14 +118,103 @@ const AdminEventDetail = () => {
         }
     };
 
-    const handleSaveEvent = async () => {
+    // --- Admin Actions ---
+
+const handleQuickStatus = async (uid, newStatus) => {
+    try {
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        const student = attendanceList.find(s => s.uid === uid);
+
+        let updateData = {
+            status: newStatus,
+            name: student?.name || 'Unknown'
+        };
+
+        if (newStatus === 'Present') {
+            updateData.score = 10;
+            updateData.checkIn = timeStr;
+        } else if (newStatus === 'Late') {
+            updateData.score = 8;
+            updateData.checkIn = timeStr;
+        } else {
+            updateData.score = 0;
+            updateData.checkIn = '';
+            updateData.checkOut = '';
+        }
+
+        await update(ref(rtdb, `attendance/${eventId}/${uid}`), updateData);
+        await loadData();
+        toast.success("Đã điểm danh")
+    } catch (error) {
+        toast.error('Lỗi cập nhật');
+    }
+};
+
+
+    const handleAutoCalculate = async () => {
+        if (!window.confirm('Tự động tính điểm cho tất cả sinh viên?')) return;
         try {
-            await api.updateEvent(eventId, editForm);
-            setEvent(editForm);
-            setIsEditing(false);
-            toast.success("Đã cập nhật thông tin sự kiện");
+            const updates = {};
+            const points = event.trainingPoints || 5;
+
+            attendanceList.forEach(student => {
+                let status = student.status;
+                let score = student.score;
+
+                if (student.checkIn && (status === 'Registered' || !status)) {
+                    status = 'Present';
+                }
+
+                if (status === 'Present') score = 10;
+                else if (status === 'Late') score = 8;
+                else { status = 'Absent'; score = 0; }
+
+                updates[`attendance/${eventId}/${student.uid}/status`] = status;
+                updates[`attendance/${eventId}/${student.uid}/score`] = score;
+            });
+
+            await update(ref(rtdb), updates);
+            toast.success('Đã cập nhật điểm số');
+            loadData();
         } catch (error) {
-            toast.error("Lỗi khi lưu!");
+            toast.error('Lỗi tính điểm');
+        }
+    };
+
+    const handleAddStudent = async () => {
+        if (!newStudentId) return toast.error('Vui lòng nhập MSSV');
+        const inputId = newStudentId.toUpperCase().trim();
+        const allUsers = Object.values(usersMap);
+        const foundUser = allUsers.find(u => u.studentId === inputId);
+
+        if (!foundUser) return toast.error('MSSV không tồn tại trong hệ thống');
+        if (attendanceList.some(s => s.uid === foundUser.uid)) return toast.error('Sinh viên đã có trong danh sách');
+
+        await update(ref(rtdb, `attendance/${eventId}/${foundUser.uid}`), {
+            status: 'Registered', score: 0, checkIn: '', checkOut: ''
+        });
+
+        setShowAddModal(false);
+        setNewStudentId('');
+        toast.success(`Đã thêm: ${foundUser.name}`);
+        loadData();
+    };
+
+    const handleQuickCheckInInput = async (e) => {
+        if (e.key === 'Enter' && quickId) {
+            const inputId = quickId.toUpperCase().trim();
+            const student = attendanceList.find(
+                s => s.studentId === inputId || s.id === inputId
+                );
+
+            if (student) {
+                await handleQuickStatus(student.uid, 'Present');
+                setQuickId('');
+            } else {
+                toast.warning('Không tìm thấy sinh viên trong danh sách');
+            }
         }
     };
 
