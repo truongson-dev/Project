@@ -48,7 +48,7 @@ const AttendanceTable = () => {
                 api.getAllUsers(),
                 api.getAllRegistrations()
             ]);
-
+            console.log("attData:", attData);
             // Chuyển danh sách users thành một Map/Object để tìm thông tin theo UID cực nhanh
             const userMap = {};
             usersData.forEach(u => userMap[u.uid] = u);
@@ -60,10 +60,16 @@ const AttendanceTable = () => {
 
             // 1. Thêm những sinh viên ĐÃ CÓ lịch sử điểm danh thực tế
             attData.forEach(att => {
-                const key = `${att.eventId}_${att.userId}`;
-                processed.add(key);
-                mergedList.push(att);
+            const normalized = {
+                ...att,
+                userId: att.uid // chuẩn hóa lại
+            };
+
+            const key = `${normalized.eventId}_${normalized.userId}`;
+            processed.add(key);
+            mergedList.push(normalized);
             });
+
 
             // 2. Thêm những người mới chỉ ĐĂNG KÝ (chưa đi điểm danh)
             regData.forEach(reg => {
@@ -112,13 +118,13 @@ const AttendanceTable = () => {
 
             // Xử lý logic gán điểm và trạng thái theo tiếng Việt
             if (newStatus === 'Present') {
-                updateData = { status: 'Có mặt', score: points, checkIn: fullTimeStr };
+                updateData = { status: 'Present', score: points, checkIn: fullTimeStr };
             } else if (newStatus === 'Check-out') {
                 updateData = { checkOut: fullTimeStr }; // Chỉ cập nhật giờ Ra về
             } else if (newStatus === 'Late') {
-                updateData = { status: 'Đi muộn', score: Math.floor(points * 0.7), checkIn: fullTimeStr }; // Muộn thì trừ 30% điểm
+                updateData = { status: 'Late', score: Math.floor(points * 0.7), checkIn: fullTimeStr }; // Muộn thì trừ 30% điểm
             } else if (newStatus === 'Absent') {
-                updateData = { status: 'Vắng mặt', score: 0, checkIn: '', checkOut: '' };
+                updateData = { status: 'Absent', score: 0, checkIn: '', checkOut: '' };
             }
 
             // Gửi cập nhật lên Database Firebase
@@ -230,7 +236,7 @@ const AttendanceTable = () => {
                         <thead>
                             <tr className="bg-slate-50/50">
                                 <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Sinh viên</th>
-                                <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Khoa / Lớp</th>
+                                <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Sự kiện</th>
                                 <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Thời gian vào</th>
                                 <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Phương thức</th>
                                 <th className="text-left py-4 px-8 text-[10px] font-black text-slate-400 uppercase tracking-widest">Trạng thái</th>
@@ -258,9 +264,9 @@ const AttendanceTable = () => {
                                         </div>
                                     </td>
                                     <td className="py-5 px-8">
-                                        <p className="text-sm font-bold text-slate-600">{users[row.userId]?.department || users[row.studentId]?.department || 'Công nghệ Thông tin'}</p>
+                                        <p className="text-sm font-bold text-slate-600">{events.find(e => e.id === row.eventId)?.title || 'Không rõ sự kiện'}</p>
                                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
-                                            {users[row.userId]?.class || users[row.studentId]?.class || 'Chưa cập nhật'}
+                                            ID: {row.eventId}
                                         </p>
                                     </td>
                                     <td className="py-5 px-8">
@@ -278,13 +284,38 @@ const AttendanceTable = () => {
                                         </div>
                                     </td>
                                     <td className="py-5 px-8">
-                                        <span className={`px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${row.status === 'Có mặt' || row.status === 'Present' || row.status === 'on-time' ? 'bg-emerald-100 text-emerald-700' :
-                                            row.status === 'Đi muộn' || row.status === 'Late' || row.status === 'late' ? 'bg-amber-100 text-amber-700' :
-                                                row.status === 'Đã đăng ký' || row.status === 'Registered' ? 'bg-indigo-100 text-indigo-700' : 'bg-red-100 text-red-700'
-                                            }`}>
-                                            {row.status}
-                                        </span>
-                                    </td>
+                                        {(() => {
+                                            const raw = (row.status || '').toString().trim().toLowerCase();
+
+                                            let label = 'Vắng mặt';
+                                            let style = 'bg-red-100 text-red-700';
+
+                                            if (raw === 'đã đăng ký' || raw === 'registered') {
+                                            label = 'Đã đăng ký';
+                                            style = 'bg-indigo-100 text-indigo-700';
+                                            }
+                                            else if (raw === 'đi muộn' || raw === 'late') {
+                                            label = 'Đến muộn';
+                                            style = 'bg-amber-100 text-amber-700';
+                                            }
+                                            else if (
+                                            raw === 'có mặt' ||
+                                            raw === 'present' ||
+                                            raw === 'on-time'
+                                            ) {
+                                            label = 'Đã tham gia';
+                                            style = 'bg-emerald-100 text-emerald-700';
+                                            }
+
+                                            return (
+                                            <span className={`px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${style}`}>
+                                                {label}
+                                            </span>
+                                            );
+                                        })()}
+                                        </td>
+
+
                                     <td className="py-5 px-8">
                                         <div className="flex items-center justify-end gap-2">
                                             <button
