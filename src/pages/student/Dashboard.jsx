@@ -65,16 +65,16 @@ const StudentDashboard = () => {
                     // Since we don't have weeks, we'll map last 5 attendances
                     const sorted = [...myAttendance].sort(
                         (a, b) => new Date(a.checkIn) - new Date(b.checkIn)
-                        );
+                    );
                     const recent = sorted.slice(-8);
 
                     const trends = recent.map(a => ({
-                    name: a.checkIn.split(',')[0], // YYYY-MM-DD
-                    score: a.score || 0
+                        name: a.checkIn.split(',')[0], // YYYY-MM-DD
+                        score: a.score || 0
                     }));
 
                     setTrendData(
-                    trends.length ? trends : [{ name: 'Chưa có dữ liệu', score: 0 }]
+                        trends.length ? trends : [{ name: 'Chưa có dữ liệu', score: 0 }]
                     );
                     // Process pie data
                     const onTime = myAttendance.filter(a => a.status === 'Present').length;
@@ -103,9 +103,9 @@ const StudentDashboard = () => {
 
 
                     setPieData([
-                    { name: 'Đúng giờ', value: Math.round(onTime / total * 100), color: '#4f46e5' },
-                    { name: 'Đi trễ', value: Math.round(late / total * 100), color: '#f59e0b' },
-                    { name: 'Vắng', value: Math.round(absent / total * 100), color: '#ef4444' },
+                        { name: 'Đúng giờ', value: Math.round(onTime / total * 100), color: '#4f46e5' },
+                        { name: 'Đi trễ', value: Math.round(late / total * 100), color: '#f59e0b' },
+                        { name: 'Vắng', value: Math.round(absent / total * 100), color: '#ef4444' },
                     ]);
                 }
             } catch (error) {

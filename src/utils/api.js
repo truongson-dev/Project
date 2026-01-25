@@ -61,6 +61,19 @@ export const api = {
             return [];
         }
     },
+    getAllRegistrations: async () => {
+        try {
+            const snapshot = await get(ref(rtdb, 'registrations'));
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                return Object.keys(data).map(key => ({ id: key, ...data[key] }));
+            }
+            return [];
+        } catch (error) {
+            console.error("Error fetching all registrations:", error);
+            return [];
+        }
+    },
     registerEvent: async (data) => {
         const regRef = push(ref(rtdb, 'registrations'));
         await set(regRef, {

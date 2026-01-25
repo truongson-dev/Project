@@ -83,11 +83,14 @@ const StudentScanner = () => {
 
     const confirmAttendance = async () => {
         try {
-            const [studentId, eventId] = scanResult.split(':');
+            const [_, eventId] = scanResult.split(':');
+            const userId = scannedStudent.uid;
+
             if (scanMode === 'check-in') {
-                await api.checkIn(studentId, eventId);
+                await api.checkIn(userId, eventId, 'Present', 10); // Default 10 points for check-in
                 toast.success(`Đã check-in cho ${scannedStudent.name}`);
             } else {
+                await api.checkOut(userId, eventId);
                 toast.success(`Đã check-out cho ${scannedStudent.name}`);
             }
             setStatus('idle');

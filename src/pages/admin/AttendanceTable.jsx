@@ -10,15 +10,22 @@ import {
     MoreHorizontal,
     Mail,
     QrCode,
-    Award
+    Award,
+    UserCheck,
+    UserMinus,
+    UserX,
+    LogIn,
+    RefreshCw
 } from 'lucide-react';
 import { api } from '../../utils/api';
 import { exportToExcel } from '../../utils/exportUtils';
+import { toast } from 'sonner';
 
 const AttendanceTable = () => {
     const [attendance, setAttendance] = useState([]);
     const [events, setEvents] = useState([]);
     const [selectedEventId, setSelectedEventId] = useState('all');
+    const [searchTerm, setSearchTerm] = useState('');
     const [loading, setLoading] = useState(true);
     const [users, setUsers] = useState({});
 
@@ -28,25 +35,89 @@ const AttendanceTable = () => {
 
     const loadData = async () => {
         try {
-            const [attData, eventData, usersData] = await Promise.all([
+            const [attData, eventData, usersData, regData] = await Promise.all([
                 api.getAttendance(),
                 api.getEvents(),
-                api.getAllUsers()
+                api.getAllUsers(),
+                api.getAllRegistrations()
             ]);
 
             // Create user map for easy lookup
             const userMap = {};
-            usersData.forEach(u => userMap[u.studentId || u.uid] = u);
-            // Also map by uid just in case
             usersData.forEach(u => userMap[u.uid] = u);
-
             setUsers(userMap);
-            setAttendance(attData);
+
+            // Merge Attendance and Registrations
+            const mergedList = [];
+            const processed = new Set(); // Key: eventId_userId
+
+            // 1. Start with actual attendance
+            attData.forEach(att => {
+                const key = `${att.eventId}_${att.userId}`;
+                processed.add(key);
+                mergedList.push(att);
+            });
+
+            // 2. Add registrations that haven't checked in yet
+            regData.forEach(reg => {
+                const userId = reg.userId || reg.studentId;
+                const key = `${reg.eventId}_${userId}`;
+                if (!processed.has(key)) {
+                    mergedList.push({
+                        eventId: reg.eventId,
+                        userId: userId,
+                        status: 'Registered',
+                        score: 0,
+                        checkIn: '',
+                        checkOut: ''
+                    });
+                    processed.add(key);
+                }
+            });
+
+            // Filter out generic accounts or missing users
+            const finalAttendance = mergedList.filter(row => {
+                const u = userMap[row.userId];
+                return u && u.name && u.name !== 'Sinh viên';
+            });
+
+            setAttendance(finalAttendance);
             setEvents(eventData);
         } catch (error) {
             console.error("Error loading data:", error);
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleQuickStatus = async (eventId, uid, newStatus) => {
+        try {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const dateStr = now.toLocaleDateString('vi-VN');
+            const fullTimeStr = `${dateStr}, ${timeStr}`;
+
+            let updateData = {};
+            // Try to find event to get training points
+            const event = events.find(e => e.id === eventId);
+            const points = event?.trainingPoints || 10;
+
+            if (newStatus === 'Present') {
+                updateData = { status: 'Present', score: points, checkIn: fullTimeStr };
+            } else if (newStatus === 'Check-out') {
+                updateData = { checkOut: fullTimeStr };
+            } else if (newStatus === 'Late') {
+                updateData = { status: 'Late', score: Math.floor(points * 0.7), checkIn: fullTimeStr };
+            } else if (newStatus === 'Absent') {
+                updateData = { status: 'Absent', score: 0, checkIn: '', checkOut: '' };
+            }
+
+            await api.markAttendance(eventId, uid, updateData);
+            toast.success(`Đã cập nhật: ${newStatus === 'Check-out' ? 'Ra về' : newStatus}`);
+            loadData();
+        } catch (error) {
+            console.error(error);
+            toast.error('Lỗi cập nhật');
         }
     };
 
@@ -60,14 +131,26 @@ const AttendanceTable = () => {
         exportToExcel(data, 'Danh_sach_diem_danh');
     };
 
-    if (loading) return <div className="p-8 text-center">Đang tải dữ liệu...</div>;
+    const filteredAttendance = attendance.filter(row => {
+        const user = users[row.userId] || {};
+        const userName = user.name || '';
+        const studentId = user.studentId || '';
+
+        const matchesSearch = userName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            studentId.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesEvent = selectedEventId === 'all' || row.eventId === selectedEventId;
+
+        return matchesSearch && matchesEvent;
+    });
+
+    if (loading) return <div className="p-8 text-center text-indigo-600 font-bold animate-pulse">Đang tải dữ liệu...</div>;
 
     return (
         <div className="space-y-8 animate-fade-up">
             {/* Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
-                    <h1 className="text-4xl font-black text-slate-900 tracking-tight">Chi tiết Điểm danh</h1>
+                    <h1 className="text-4xl font-black text-slate-900 tracking-tight">Chi tiết Điểm danh 📋</h1>
                     <p className="text-slate-500 font-medium mt-2">Theo dõi và cập nhật trạng thái tham gia của sinh viên theo từng sự kiện.</p>
                 </div>
                 <div className="flex gap-4">
@@ -108,6 +191,8 @@ const AttendanceTable = () => {
                         type="text"
                         placeholder="Tìm theo tên sinh viên hoặc mã số..."
                         className="input-premium pl-12 h-14"
+                        value={searchTerm}
+                        onChange={e => setSearchTerm(e.target.value)}
                     />
                 </div>
                 <div className="flex gap-4">
@@ -140,34 +225,38 @@ const AttendanceTable = () => {
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                            {attendance.length > 0 ? attendance.map((row, i) => (
+                            {filteredAttendance.length > 0 ? filteredAttendance.map((row, i) => (
                                 <tr key={i} className="group hover:bg-slate-50/30 transition-colors">
                                     <td className="py-5 px-8">
                                         <div className="flex items-center gap-4">
                                             <img
-                                                src={users[row.studentId]?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${row.studentId}`}
+                                                src={users[row.userId]?.avatar || users[row.studentId]?.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${row.userId || row.studentId}`}
                                                 alt="Avatar"
                                                 className="w-10 h-10 rounded-xl bg-slate-100"
                                             />
                                             <div>
                                                 <p className="font-extrabold text-slate-900 leading-none">
-                                                    {users[row.studentId]?.name || 'Sinh viên'}
+                                                    {users[row.userId]?.name || users[row.studentId]?.name || 'Sinh viên'}
                                                 </p>
                                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
-                                                    {row.studentId}
+                                                    {users[row.userId]?.studentId || row.studentId || 'N/A'}
                                                 </p>
                                             </div>
                                         </div>
                                     </td>
                                     <td className="py-5 px-8">
-                                        <p className="text-sm font-bold text-slate-600">{users[row.studentId]?.department || 'Công nghệ Thông tin'}</p>
+                                        <p className="text-sm font-bold text-slate-600">{users[row.userId]?.department || users[row.studentId]?.department || 'Công nghệ Thông tin'}</p>
                                         <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
-                                            {users[row.studentId]?.class || 'Chưa cập nhật'}
+                                            {users[row.userId]?.class || users[row.studentId]?.class || 'Chưa cập nhật'}
                                         </p>
                                     </td>
                                     <td className="py-5 px-8">
-                                        <p className="text-sm font-extrabold text-slate-900">{row.checkIn.split(',')[1]}</p>
-                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">{row.checkIn.split(',')[0]}</p>
+                                        <p className="text-sm font-extrabold text-slate-900">
+                                            {row.checkIn ? (row.checkIn.includes(',') ? row.checkIn.split(',')[1] : row.checkIn) : '-'}
+                                        </p>
+                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-0.5">
+                                            {row.checkIn ? (row.checkIn.includes(',') ? row.checkIn.split(',')[0] : '') : ''}
+                                        </p>
                                     </td>
                                     <td className="py-5 px-8 text-center sm:text-left">
                                         <div className="inline-flex items-center gap-2 p-2 bg-indigo-50 rounded-xl text-indigo-600">
@@ -176,15 +265,44 @@ const AttendanceTable = () => {
                                         </div>
                                     </td>
                                     <td className="py-5 px-8">
-                                        <span className={`px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${row.status === 'on-time' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                                        <span className={`px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest ${row.status === 'Present' || row.status === 'on-time' ? 'bg-emerald-100 text-emerald-700' :
+                                            row.status === 'Late' || row.status === 'late' ? 'bg-amber-100 text-amber-700' :
+                                                row.status === 'Registered' ? 'bg-indigo-100 text-indigo-700' : 'bg-red-100 text-red-700'
                                             }`}>
                                             {row.status}
                                         </span>
                                     </td>
-                                    <td className="py-5 px-8 text-right">
-                                        <button className="p-2 text-slate-300 hover:text-slate-600 transition-colors">
-                                            <MoreHorizontal className="w-5 h-5" />
-                                        </button>
+                                    <td className="py-5 px-8">
+                                        <div className="flex items-center justify-end gap-2">
+                                            <button
+                                                onClick={() => handleQuickStatus(row.eventId, row.userId, 'Present')}
+                                                className="p-2 bg-emerald-50 text-emerald-600 rounded-lg hover:bg-emerald-500 hover:text-white transition-all"
+                                                title="Vào"
+                                            >
+                                                <UserCheck size={16} />
+                                            </button>
+                                            <button
+                                                onClick={() => handleQuickStatus(row.eventId, row.userId, 'Check-out')}
+                                                className="p-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-500 hover:text-white transition-all"
+                                                title="Ra"
+                                            >
+                                                <LogIn size={16} className="rotate-180" />
+                                            </button>
+                                            <button
+                                                onClick={() => handleQuickStatus(row.eventId, row.userId, 'Late')}
+                                                className="p-2 bg-yellow-50 text-yellow-600 rounded-lg hover:bg-yellow-500 hover:text-white transition-all"
+                                                title="Muộn"
+                                            >
+                                                <UserMinus size={16} />
+                                            </button>
+                                            <button
+                                                onClick={() => handleQuickStatus(row.eventId, row.userId, 'Absent')}
+                                                className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-500 hover:text-white transition-all"
+                                                title="Vắng"
+                                            >
+                                                <UserX size={16} />
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             )) : (

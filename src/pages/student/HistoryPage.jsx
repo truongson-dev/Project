@@ -57,13 +57,6 @@ const HistoryPage = () => {
         status: record.status || "Absent"
         });
         }
-
-        setHistory(result);
-    } catch (err) {
-        console.error(err);
-    } finally {
-        setLoading(false);
-    }
     };
 
 
