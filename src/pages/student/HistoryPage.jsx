@@ -30,32 +30,40 @@ const HistoryPage = () => {
     }, [user]);
 
     const loadHistory = async () => {
-    try {
-        const attendanceSnap = await get(ref(rtdb, "attendance"));
-        const eventsSnap = await get(ref(rtdb, "events"));
+        try {
+            const attendanceSnap = await get(ref(rtdb, "attendance"));
+            const eventsSnap = await get(ref(rtdb, "events"));
 
-        const attendance = attendanceSnap.val();
-        const events = eventsSnap.val();
+            if (!attendanceSnap.exists()) {
+                setHistory([]);
+                return;
+            }
 
-        const uid = user.uid;
+            const attendance = attendanceSnap.val();
+            const events = eventsSnap.val() || {};
+            const uid = user.uid;
+            const result = [];
 
-        const result = [];
+            for (const eventId in attendance) {
+                const record = attendance[eventId][uid];
+                if (!record) continue;
 
-        for (const eventId in attendance) {
-        const record = attendance[eventId][uid];
-        if (!record) continue;
-
-        const event = events[eventId];
-
-        result.push({
-        id: eventId,
-        eventName: event?.name || "Không rõ",
-        location: event?.location || "",
-        checkIn: record.checkIn || "",
-        checkOut: record.checkOut || "",
-        score: record.score || 0,
-        status: record.status || "Absent"
-        });
+                const event = events[eventId];
+                result.push({
+                    id: eventId,
+                    eventName: event?.name || "Không rõ",
+                    location: event?.location || "",
+                    checkIn: record.checkIn || "",
+                    checkOut: record.checkOut || "",
+                    score: record.score || 0,
+                    status: record.status || "Absent"
+                });
+            }
+            setHistory(result);
+        } catch (error) {
+            console.error("Error loading history:", error);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -69,7 +77,7 @@ const HistoryPage = () => {
             date: new Date().toLocaleDateString('vi-VN'),
             time: time
         };
-        };
+    };
 
 
     return (

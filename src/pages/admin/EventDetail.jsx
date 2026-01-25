@@ -79,40 +79,38 @@ const AdminEventDetail = () => {
             const attSnap = await get(ref(rtdb, `attendance/${eventId}`));
             const attendanceData = attSnap.exists() ? attSnap.val() : {};
 
+            const allRegs = await api.getAllRegistrations();
+            const eventRegs = allRegs.filter(r => r.eventId === eventId);
+
             // 4. Merge Data
-            const mergedList = [];
             const processedUids = new Set();
 
-            // From Registrations
-            eventRegs.forEach(reg => {
-                let uid = reg.studentId;
+            const mergedList = eventRegs.map(reg => {
+                let uid = reg.userId || reg.studentId;
 
                 // fallback nếu studentId là MSSV (SV004) chứ không phải UID
                 if (!uMap[uid]) {
-                    const found = Object.values(uMap).find(u => u.studentId === reg.studentId);
-                    uid = found?.uid;
+                    const found = Object.values(uMap).find(u => u.studentId === (reg.userId || reg.studentId));
+                    uid = found?.uid || uid;
                 }
-                if (!uid) return;
-                if (processedUids.has(uid)) return; // chặn trùng
+
+                if (processedUids.has(uid)) return null;
                 processedUids.add(uid);
+
                 const userInfo = uMap[uid] || { name: 'Unknown', studentId: 'N/A', email: '' };
                 const attRecord = attendanceData[uid];
 
-                // Trả về một object sinh viên hoàn chỉnh với trạng thái tiếng Việt
                 return {
                     uid: uid,
                     id: userInfo.studentId || 'N/A',
-                    name: attRecord?.name || userInfo.name || 'Unknown',
+                    name: userInfo.name || 'Unknown',
                     email: userInfo.email || '',
                     checkIn: attRecord?.checkIn || '',
                     checkOut: attRecord?.checkOut || '',
-                    // Chuyển đổi mã trạng thái sang tiếng Việt linh hoạt cho giao diện
-                    status: attRecord?.status === 'on-time' || attRecord?.status === 'Present' || attRecord?.status === 'Có mặt' ? 'Có mặt' :
-                        attRecord?.status === 'late' || attRecord?.status === 'Late' || attRecord?.status === 'Đi muộn' ? 'Đi muộn' :
-                            attRecord?.status === 'Registered' || attRecord?.status === 'Đã đăng ký' ? 'Đã đăng ký' : 'Vắng mặt',
+                    status: attRecord?.status || 'Đã đăng ký',
                     score: attRecord?.score || 0
                 };
-            }).filter(student => student.name !== 'Sinh viên' && student.name !== 'Chưa biết');
+            }).filter(student => student !== null && student.name !== 'Sinh viên');
 
             setAttendanceList(mergedList);
         } catch (err) {
@@ -125,37 +123,37 @@ const AdminEventDetail = () => {
 
     // --- Admin Actions ---
 
-const handleQuickStatus = async (uid, newStatus) => {
-    try {
-        const now = new Date();
-        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const handleQuickStatus = async (uid, newStatus) => {
+        try {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-        const student = attendanceList.find(s => s.uid === uid);
+            const student = attendanceList.find(s => s.uid === uid);
 
-        let updateData = {
-            status: newStatus,
-            name: student?.name || 'Unknown'
-        };
+            let updateData = {
+                status: newStatus,
+                name: student?.name || 'Unknown'
+            };
 
-        if (newStatus === 'Present') {
-            updateData.score = 10;
-            updateData.checkIn = timeStr;
-        } else if (newStatus === 'Late') {
-            updateData.score = 8;
-            updateData.checkIn = timeStr;
-        } else {
-            updateData.score = 0;
-            updateData.checkIn = '';
-            updateData.checkOut = '';
+            if (newStatus === 'Present') {
+                updateData.score = 10;
+                updateData.checkIn = timeStr;
+            } else if (newStatus === 'Late') {
+                updateData.score = 8;
+                updateData.checkIn = timeStr;
+            } else {
+                updateData.score = 0;
+                updateData.checkIn = '';
+                updateData.checkOut = '';
+            }
+
+            await update(ref(rtdb, `attendance/${eventId}/${uid}`), updateData);
+            await loadData();
+            toast.success("Đã điểm danh")
+        } catch (error) {
+            toast.error('Lỗi cập nhật');
         }
-
-        await update(ref(rtdb, `attendance/${eventId}/${uid}`), updateData);
-        await loadData();
-        toast.success("Đã điểm danh")
-    } catch (error) {
-        toast.error('Lỗi cập nhật');
-    }
-};
+    };
 
 
     const handleAutoCalculate = async () => {
@@ -212,7 +210,7 @@ const handleQuickStatus = async (uid, newStatus) => {
             const inputId = quickId.toUpperCase().trim();
             const student = attendanceList.find(
                 s => s.studentId === inputId || s.id === inputId
-                );
+            );
 
             if (student) {
                 await handleQuickStatus(student.uid, 'Present');
